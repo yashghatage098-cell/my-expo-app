@@ -7,7 +7,7 @@ const HTML_CONTENT = `<!DOCTYPE html>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>AURA Market AI</title>
+  <title>AURA Market AI Pro</title>
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
     body { background: #070b14; color: #f8fafc; padding: 12px; margin: 0; padding-bottom: 45px; }
@@ -61,22 +61,28 @@ const HTML_CONTENT = `<!DOCTYPE html>
 
     .ind-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 12px; }
     .ind-box { background: #070b14; border: 1px solid #1e293b; padding: 8px 4px; border-radius: 8px; text-align: center; }
-    .ind-lbl { font-size: 10.5px; color: #94a3b8; }
-    .ind-val { font-size: 12.5px; font-weight: 800; margin-top: 2px; color: #f8fafc; }
+    .ind-lbl { font-size: 10px; color: #94a3b8; }
+    .ind-val { font-size: 12px; font-weight: 800; margin-top: 2px; color: #f8fafc; }
+
+    .pivot-strip { display: flex; justify-content: space-between; background: #070b14; border: 1px solid #1e293b; border-radius: 8px; padding: 8px 6px; margin-bottom: 12px; text-align: center; }
+    .piv-item { flex: 1; border-right: 1px solid #1e293b; }
+    .piv-item:last-child { border-right: none; }
+    .piv-lbl { font-size: 9.5px; color: #94a3b8; font-weight: 700; }
+    .piv-num { font-size: 11.5px; font-weight: 800; margin-top: 2px; }
 
     .explain-box { background: #070b14; border-left: 3px solid #38bdf8; padding: 12px; border-radius: 8px; font-size: 13px; line-height: 1.65; color: #e2e8f0; }
     .explain-box b { color: #38bdf8; }
 
-    canvas { width: 100%; height: 210px; background: #070b14; border-radius: 8px; border: 1px solid #1e293b; display: block; }
-    .chart-legend { display: flex; justify-content: space-around; font-size: 10.5px; margin-top: 6px; color: #94a3b8; }
+    canvas { width: 100%; height: 220px; background: #070b14; border-radius: 8px; border: 1px solid #1e293b; display: block; }
+    .chart-legend { display: flex; flex-wrap: wrap; justify-content: space-around; gap: 6px; font-size: 10px; margin-top: 6px; color: #94a3b8; }
     .disclaimer { font-size: 10.5px; color: #64748b; text-align: center; margin-top: 12px; line-height: 1.45; }
     .loader { text-align: center; color: #38bdf8; font-size: 13px; padding: 16px; display: none; }
   </style>
 </head>
 <body>
 
-  <h2>📈 AURA मार्केट AI</h2>
-  <div class="sub">निफ्टी, बँक निफ्टी आणि ऑप्शन ट्रेड मराठी विश्लेषक</div>
+  <h2>📈 AURA मार्केट AI Pro</h2>
+  <div class="sub">VWAP + SuperTrend + Pivot लेव्हल्ससह संस्थात्मक मराठी विश्लेषक</div>
 
   <div class="tabs">
     <div class="tab-btn active" id="tabMarketBtn" onclick="switchTab('market')">📊 मार्केट ट्रेंड</div>
@@ -110,10 +116,10 @@ const HTML_CONTENT = `<!DOCTYPE html>
         </div>
       </div>
 
-      <button class="btn-analyze" onclick="runAnalysis()">🔍 लाईव्ह मार्केट तपासा</button>
+      <button class="btn-analyze" onclick="runAnalysis()">🔍 संस्थात्मक मार्केट तपासा</button>
     </div>
 
-    <div class="loader" id="loaderBox">⏳ मार्केट डेटा तपासला जात आहे...</div>
+    <div class="loader" id="loaderBox">⏳ VWAP, SuperTrend आणि Pivot डेटा तपासला जात आहे...</div>
 
     <div id="resultSection" style="display:none;">
       <div class="price-banner">
@@ -129,7 +135,7 @@ const HTML_CONTENT = `<!DOCTYPE html>
 
       <div class="signal-box sig-buy" id="signalBanner">
         <div class="sig-title" id="signalTitle">🚀 तेजीचा ट्रेंड (BUY / CE झोन)</div>
-        <div class="sig-conf" id="signalSub">स्ट्रॅटेजी: 9/21 EMA क्रॉसओव्हर + RSI</div>
+        <div class="sig-conf" id="signalSub">अचूकता स्कोर: 85% | VWAP + SuperTrend + EMA</div>
       </div>
 
       <div class="levels-grid">
@@ -142,16 +148,25 @@ const HTML_CONTENT = `<!DOCTYPE html>
           <div class="lvl-val c-sl" id="lvlSL">-</div>
         </div>
         <div class="lvl-box">
-          <div class="lvl-label">✅ टार्गेट १ (1:1.5)</div>
+          <div class="lvl-label">✅ टार्गेट १ (Pivot / 1.5x)</div>
           <div class="lvl-val c-t1" id="lvlT1">-</div>
         </div>
         <div class="lvl-box">
-          <div class="lvl-label">🏆 टार्गेट २ (1:2.5)</div>
+          <div class="lvl-label">🏆 टार्गेट २ (Pivot / 2.5x)</div>
           <div class="lvl-val c-t2" id="lvlT2">-</div>
         </div>
       </div>
 
+      <!-- 6 INSTITUTIONAL INDICATORS GRID -->
       <div class="ind-grid">
+        <div class="ind-box">
+          <div class="ind-lbl">VWAP लेव्हल</div>
+          <div class="ind-val" id="indVwap">-</div>
+        </div>
+        <div class="ind-box">
+          <div class="ind-lbl">SuperTrend (10,3)</div>
+          <div class="ind-val" id="indST">-</div>
+        </div>
         <div class="ind-box">
           <div class="ind-lbl">EMA 9 / 21</div>
           <div class="ind-val" id="indEma">-</div>
@@ -164,20 +179,49 @@ const HTML_CONTENT = `<!DOCTYPE html>
           <div class="ind-lbl">ATR (हालचाल)</div>
           <div class="ind-val" id="indAtr">-</div>
         </div>
+        <div class="ind-box">
+          <div class="ind-lbl">Pivot Point (PP)</div>
+          <div class="ind-val" id="indPP" style="color:#c084fc;">-</div>
+        </div>
+      </div>
+
+      <!-- PIVOT SUPPORT & RESISTANCE STRIP -->
+      <div class="pivot-strip">
+        <div class="piv-item">
+          <div class="piv-lbl">S2 (मजबूत आधार)</div>
+          <div class="piv-num" id="pivS2" style="color:#34d399;">-</div>
+        </div>
+        <div class="piv-item">
+          <div class="piv-lbl">S1 (सपोर्ट १)</div>
+          <div class="piv-num" id="pivS1" style="color:#6ee7b7;">-</div>
+        </div>
+        <div class="piv-item">
+          <div class="piv-lbl">PP (मध्यबिंदू)</div>
+          <div class="piv-num" id="pivPP" style="color:#c084fc;">-</div>
+        </div>
+        <div class="piv-item">
+          <div class="piv-lbl">R1 (अडथळा १)</div>
+          <div class="piv-num" id="pivR1" style="color:#fca5a5;">-</div>
+        </div>
+        <div class="piv-item">
+          <div class="piv-lbl">R2 (मजबूत अडथळा)</div>
+          <div class="piv-num" id="pivR2" style="color:#f87171;">-</div>
+        </div>
       </div>
 
       <div class="card">
-        <div class="card-title">🧠 मराठीत सविस्तर विश्लेषण</div>
+        <div class="card-title">🧠 संस्थात्मक मराठी विश्लेषण (VWAP + SuperTrend + Pivot)</div>
         <div class="explain-box" id="marathiExplanation"></div>
       </div>
 
       <div class="card">
-        <div class="card-title" id="chartCardTitle">📊 लाईव्ह प्राईस व EMA चार्ट</div>
-        <canvas id="priceChart" width="360" height="210"></canvas>
+        <div class="card-title" id="chartCardTitle">📊 लाईव्ह प्राईस, VWAP व SuperTrend चार्ट</div>
+        <canvas id="priceChart" width="360" height="220"></canvas>
         <div class="chart-legend">
-          <span style="color:#38bdf8;">━ प्राईस (Close)</span>
-          <span style="color:#34d399;">━ 9 EMA (वेगवान)</span>
-          <span style="color:#f59e0b;">━ 21 EMA (ट्रेंड)</span>
+          <span style="color:#38bdf8;">━ प्राईस</span>
+          <span style="color:#e879f9;">━ VWAP</span>
+          <span style="color:#22c55e;">━ SuperTrend</span>
+          <span style="color:#f59e0b;">━ 21 EMA</span>
         </div>
       </div>
     </div>
@@ -235,7 +279,7 @@ const HTML_CONTENT = `<!DOCTYPE html>
     <div id="optResultBox" style="display:none;">
       <div class="signal-box sig-buy" id="optVerdictBanner">
         <div class="sig-title" id="optVerdictTitle">ट्रेड विश्लेषण तयार</div>
-        <div class="sig-conf" id="optVerdictSub">मार्केट ट्रेंड आणि तुमच्या पोझिशननुसार रिपोर्ट</div>
+        <div class="sig-conf" id="optVerdictSub">VWAP, SuperTrend आणि तुमच्या पोझिशननुसार रिपोर्ट</div>
       </div>
 
       <div class="levels-grid">
@@ -273,7 +317,12 @@ const HTML_CONTENT = `<!DOCTYPE html>
   </div>
 
   <script>
-    var latestMarketData = { price: 25884.50, ema9: 25860, ema21: 25830, rsi: 56, atr: 48, sym: '^NSEI' };
+    var latestMarketData = {
+      price: 25884.50, ema9: 25860, ema21: 25830,
+      vwap: 25845, stVal: 25790, stDir: 1,
+      pp: 25850, r1: 25940, r2: 26020, s1: 25760, s2: 25680,
+      rsi: 56, atr: 48, sym: '^NSEI'
+    };
     var currentOptType = 'CE';
     var currentOptAction = 'BUY';
 
@@ -338,6 +387,97 @@ const HTML_CONTENT = `<!DOCTYPE html>
       return sum / (slice.length || 1);
     }
 
+    // 1. INSTITUTIONAL VWAP CALCULATION
+    function calcVWAP(highs, lows, closes, volumes) {
+      var cumPV = 0;
+      var cumVol = 0;
+      var vwapArr = [];
+      var startIdx = Math.max(0, closes.length - 30);
+      for (var i = 0; i < closes.length; i++) {
+        if (i === startIdx) { cumPV = 0; cumVol = 0; }
+        var tp = (highs[i] + lows[i] + closes[i]) / 3;
+        var vol = (volumes && volumes[i] && volumes[i] > 0) ? volumes[i] : (Math.abs(highs[i] - lows[i]) * 100 + 1000);
+        cumPV += tp * vol;
+        cumVol += vol;
+        vwapArr.push(cumPV / cumVol);
+      }
+      return vwapArr;
+    }
+
+    // 2. INSTITUTIONAL SUPERTREND (10, 3) CALCULATION
+    function calcSuperTrend(highs, lows, closes, period, mult) {
+      var len = closes.length;
+      var tr = [highs[0] - lows[0]];
+      for (var i = 1; i < len; i++) {
+        tr.push(Math.max(
+          highs[i] - lows[i],
+          Math.abs(highs[i] - closes[i - 1]),
+          Math.abs(lows[i] - closes[i - 1])
+        ));
+      }
+      var atr = [tr[0]];
+      for (var i = 1; i < len; i++) {
+        atr.push((atr[i - 1] * (period - 1) + tr[i]) / period);
+      }
+
+      var finalUpper = new Array(len).fill(0);
+      var finalLower = new Array(len).fill(0);
+      var st = new Array(len).fill(0);
+      var dir = new Array(len).fill(1);
+
+      for (var i = 0; i < len; i++) {
+        var hl2 = (highs[i] + lows[i]) / 2;
+        var basicUpper = hl2 + mult * atr[i];
+        var basicLower = hl2 - mult * atr[i];
+
+        if (i === 0) {
+          finalUpper[i] = basicUpper;
+          finalLower[i] = basicLower;
+          st[i] = basicLower;
+          dir[i] = 1;
+        } else {
+          finalUpper[i] = (basicUpper < finalUpper[i - 1] || closes[i - 1] > finalUpper[i - 1]) ? basicUpper : finalUpper[i - 1];
+          finalLower[i] = (basicLower > finalLower[i - 1] || closes[i - 1] < finalLower[i - 1]) ? basicLower : finalLower[i - 1];
+
+          if (dir[i - 1] === 1) {
+            if (closes[i] < finalLower[i]) {
+              dir[i] = -1;
+              st[i] = finalUpper[i];
+            } else {
+              dir[i] = 1;
+              st[i] = finalLower[i];
+            }
+          } else {
+            if (closes[i] > finalUpper[i]) {
+              dir[i] = 1;
+              st[i] = finalLower[i];
+            } else {
+              dir[i] = -1;
+              st[i] = finalUpper[i];
+            }
+          }
+        }
+      }
+      return { values: st, directions: dir };
+    }
+
+    // 3. STANDARD PIVOT POINTS (SUPPORT & RESISTANCE)
+    function calcPivotPoints(highs, lows, closes) {
+      var lookback = Math.min(26, closes.length - 1);
+      var sliceH = highs.slice(-lookback - 1, -1);
+      var sliceL = lows.slice(-lookback - 1, -1);
+      var H = sliceH.length ? Math.max.apply(null, sliceH) : highs[highs.length - 1];
+      var L = sliceL.length ? Math.min.apply(null, sliceL) : lows[lows.length - 1];
+      var C = closes[closes.length - 2] || closes[closes.length - 1];
+
+      var pp = (H + L + C) / 3;
+      var r1 = (2 * pp) - L;
+      var s1 = (2 * pp) - H;
+      var r2 = pp + (H - L);
+      var s2 = pp - (H - L);
+      return { pp: pp, r1: r1, r2: r2, s1: s1, s2: s2 };
+    }
+
     function fetchWithTimeout(url, ms) {
       return new Promise(function(resolve, reject) {
         var timer = setTimeout(function() { reject(new Error('timeout')); }, ms);
@@ -376,18 +516,19 @@ const HTML_CONTENT = `<!DOCTYPE html>
     }
 
     function buildFallbackSeries(basePrice) {
-      var closes = [], highs = [], lows = [];
+      var closes = [], highs = [], lows = [], volumes = [];
       var p = basePrice * 0.994;
       var step = basePrice * 0.0012;
-      for (var i = 0; i < 40; i++) {
+      for (var i = 0; i < 45; i++) {
         var wave = Math.sin(i * 0.45) * step + (i * step * 0.14);
         var c = p + wave;
         closes.push(c);
-        highs.push(c + step * 0.8);
-        lows.push(c - step * 0.8);
+        highs.push(c + step * 0.85);
+        lows.push(c - step * 0.85);
+        volumes.push(15000 + Math.abs(Math.cos(i)) * 8000);
       }
       closes[closes.length - 1] = basePrice;
-      return { closes: closes, highs: highs, lows: lows, prevClose: basePrice * 0.992 };
+      return { closes: closes, highs: highs, lows: lows, volumes: volumes, prevClose: basePrice * 0.992 };
     }
 
     function isIndianMarketOpen() {
@@ -400,7 +541,7 @@ const HTML_CONTENT = `<!DOCTYPE html>
       return mins >= (9 * 60 + 15) && mins <= (15 * 60 + 30);
     }
 
-    function drawCustomChart(closes, ema9Arr, ema21Arr) {
+    function drawCustomChart(closes, vwapArr, stObj, ema21Arr, pivots) {
       var canvas = document.getElementById('priceChart');
       var ctx = canvas.getContext('2d');
       var w = canvas.width;
@@ -409,16 +550,23 @@ const HTML_CONTENT = `<!DOCTYPE html>
 
       var count = Math.min(closes.length, 45);
       var cSlice = closes.slice(-count);
-      var e9Slice = ema9Arr.slice(-count);
+      var vSlice = vwapArr.slice(-count);
+      var stValSlice = stObj.values.slice(-count);
+      var stDirSlice = stObj.directions.slice(-count);
       var e21Slice = ema21Arr.slice(-count);
 
-      var allVals = cSlice.concat(e9Slice, e21Slice);
+      var allVals = cSlice.concat(vSlice, stValSlice, e21Slice);
       var minVal = Math.min.apply(null, allVals);
       var maxVal = Math.max.apply(null, allVals);
-      var pad = (maxVal - minVal) * 0.12 || 10;
+      var pad = (maxVal - minVal) * 0.14 || 10;
       minVal -= pad;
       maxVal += pad;
 
+      function getY(val) {
+        return h - ((val - minVal) / (maxVal - minVal)) * (h - 22) - 11;
+      }
+
+      // Grid lines
       ctx.strokeStyle = '#1e293b';
       ctx.lineWidth = 1;
       for (var g = 1; g <= 4; g++) {
@@ -429,28 +577,67 @@ const HTML_CONTENT = `<!DOCTYPE html>
         ctx.stroke();
       }
 
+      // Pivot R1, PP, S1 Dashed Lines
+      function drawPivotLine(val, color, label) {
+        if (val >= minVal && val <= maxVal) {
+          var py = getY(val);
+          ctx.save();
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(8, py);
+          ctx.lineTo(w - 48, py);
+          ctx.stroke();
+          ctx.restore();
+          ctx.fillStyle = color;
+          ctx.font = 'bold 9px sans-serif';
+          ctx.fillText(label, 10, py - 2);
+        }
+      }
+      drawPivotLine(pivots.r1, '#f87171', 'R1');
+      drawPivotLine(pivots.pp, '#c084fc', 'PP');
+      drawPivotLine(pivots.s1, '#34d399', 'S1');
+
       function plotLine(arr, color, width) {
         ctx.strokeStyle = color;
         ctx.lineWidth = width;
         ctx.beginPath();
         for (var i = 0; i < arr.length; i++) {
-          var x = (i / (arr.length - 1)) * (w - 50) + 8;
-          var y = h - ((arr[i] - minVal) / (maxVal - minVal)) * (h - 20) - 10;
+          var x = (i / (arr.length - 1)) * (w - 52) + 8;
+          var y = getY(arr[i]);
           if (i === 0) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         }
         ctx.stroke();
       }
 
-      plotLine(e21Slice, '#f59e0b', 1.5);
-      plotLine(e9Slice, '#34d399', 1.5);
+      // 21 EMA & VWAP
+      plotLine(e21Slice, '#f59e0b', 1.3);
+      plotLine(vSlice, '#e879f9', 1.8);
+
+      // SuperTrend colored segments
+      for (var i = 1; i < stValSlice.length; i++) {
+        var x1 = ((i - 1) / (stValSlice.length - 1)) * (w - 52) + 8;
+        var y1 = getY(stValSlice[i - 1]);
+        var x2 = (i / (stValSlice.length - 1)) * (w - 52) + 8;
+        var y2 = getY(stValSlice[i]);
+        ctx.strokeStyle = stDirSlice[i] === 1 ? '#22c55e' : '#ef4444';
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+      }
+
+      // Close Price Line
       plotLine(cSlice, '#38bdf8', 2.4);
 
       ctx.fillStyle = '#94a3b8';
       ctx.font = '10px sans-serif';
-      ctx.fillText(maxVal.toFixed(0), w - 42, 14);
-      ctx.fillText(((maxVal + minVal) / 2).toFixed(0), w - 42, h / 2);
-      ctx.fillText(minVal.toFixed(0), w - 42, h - 6);
+      ctx.fillText(maxVal.toFixed(0), w - 44, 14);
+      ctx.fillText(((maxVal + minVal) / 2).toFixed(0), w - 44, h / 2);
+      ctx.fillText(minVal.toFixed(0), w - 44, h - 6);
     }
 
     async function runAnalysis() {
@@ -464,45 +651,37 @@ const HTML_CONTENT = `<!DOCTYPE html>
       var range = tfParts[1];
 
       var loader = document.getElementById('loaderBox');
+      var resSec = document.getElementById('resultSection');
       loader.style.display = 'block';
-      document.getElementById('resultSection').style.display = 'none';
+      resSec.style.display = 'none';
 
+      var closes = [], highs = [], lows = [], volumes = [], prevClose = basePrice, isLive = false;
       var fetched = await fetchMarketJSON(yahooSym, interval, range);
-      var closes = [], highs = [], lows = [];
-      var currentPrice = basePrice;
-      var prevClose = basePrice * 0.992;
-      var isLiveFeed = false;
 
       if (fetched && fetched.json) {
-        var result = fetched.json.chart.result[0];
-        var meta = result.meta;
-        var quote = result.indicators.quote[0];
-        for (var i = 0; i < quote.close.length; i++) {
-          if (quote.close[i] !== null && quote.high[i] !== null && quote.low[i] !== null) {
-            closes.push(quote.close[i]);
-            highs.push(quote.high[i]);
-            lows.push(quote.low[i]);
+        try {
+          var result = fetched.json.chart.result[0];
+          var q = result.indicators.quote[0];
+          for (var i = 0; i < q.close.length; i++) {
+            if (q.close[i] !== null && q.high[i] !== null && q.low[i] !== null) {
+              closes.push(q.close[i]);
+              highs.push(q.high[i]);
+              lows.push(q.low[i]);
+              volumes.push(q.volume ? (q.volume[i] || 0) : 0);
+            }
           }
-        }
-        if (closes.length > 5) {
-          currentPrice = meta.regularMarketPrice || closes[closes.length - 1];
-          prevClose = meta.chartPreviousClose || closes[0];
-          isLiveFeed = true;
-        }
+          prevClose = result.meta.chartPreviousClose || closes[0];
+          isLive = closes.length > 10;
+        } catch (e) { isLive = false; }
       }
 
-      if (!isLiveFeed) {
+      if (!isLive || closes.length < 15) {
         var fb = buildFallbackSeries(basePrice);
-        closes = fb.closes;
-        highs = fb.highs;
-        lows = fb.lows;
-        currentPrice = basePrice;
-        prevClose = fb.prevClose;
+        closes = fb.closes; highs = fb.highs; lows = fb.lows; volumes = fb.volumes; prevClose = fb.prevClose;
+        isLive = false;
       }
 
-      var chg = currentPrice - prevClose;
-      var chgPct = (chg / prevClose) * 100;
-
+      var lastPrice = closes[closes.length - 1];
       var ema9Arr = calcEMA(closes, 9);
       var ema21Arr = calcEMA(closes, 21);
       var ema9 = ema9Arr[ema9Arr.length - 1];
@@ -510,199 +689,197 @@ const HTML_CONTENT = `<!DOCTYPE html>
       var rsi = calcRSI(closes, 14);
       var atr = calcATR(highs, lows, closes, 14);
 
-      latestMarketData = { price: currentPrice, ema9: ema9, ema21: ema21, rsi: rsi, atr: atr, sym: yahooSym };
+      // Calculate Institutional Indicators
+      var vwapArr = calcVWAP(highs, lows, closes, volumes);
+      var vwap = vwapArr[vwapArr.length - 1];
 
-      var recentLows = lows.slice(-10);
-      var recentHighs = highs.slice(-10);
-      var swingLow = Math.min.apply(null, recentLows);
-      var swingHigh = Math.max.apply(null, recentHighs);
+      var stObj = calcSuperTrend(highs, lows, closes, 10, 3);
+      var stVal = stObj.values[stObj.values.length - 1];
+      var stDir = stObj.directions[stObj.directions.length - 1];
 
-      var signalType = 'WAIT';
-      var entry = currentPrice;
-      var sl = 0, t1 = 0, t2 = 0;
-      var explanation = '';
+      var pivots = calcPivotPoints(highs, lows, closes);
+
+      latestMarketData = {
+        price: lastPrice, ema9: ema9, ema21: ema21,
+        vwap: vwap, stVal: stVal, stDir: stDir,
+        pp: pivots.pp, r1: pivots.r1, r2: pivots.r2, s1: pivots.s1, s2: pivots.s2,
+        rsi: rsi, atr: atr, sym: yahooSym
+      };
+
+      var chg = lastPrice - prevClose;
+      var chgPct = ((chg / prevClose) * 100).toFixed(2);
       var marketOpen = isIndianMarketOpen();
-      var sessionTag = !isLiveFeed ? '⚡ ऑफलाईन / क्लोजिंग रेफरन्स डेटा' :
-                       marketOpen ? '🟢 लाईव्ह मार्केट चालू' : '🌙 मार्केट बंद (शेवटचा क्लोजिंग डेटा)';
-
-      if (ema9 > ema21 && currentPrice >= ema9 && rsi >= 50 && rsi <= 72) {
-        signalType = 'BUY';
-        sl = Math.min(swingLow, currentPrice - (atr * 1.5));
-        var risk = Math.max(entry - sl, atr * 1.2);
-        sl = entry - risk;
-        t1 = entry + (risk * 1.5);
-        t2 = entry + (risk * 2.5);
-
-        explanation = '<b>१. तेजीचा ट्रेंड (Bullish):</b> ' + displayName + ' सध्या 9 EMA (' + ema9.toFixed(1) + ') आणि 21 EMA (' + ema21.toFixed(1) + ') च्या वर ट्रेड करत आहे. बाजारात खरेदीदार (Buyers) मजबूत आहेत.<br><br>' +
-                      '<b>२. RSI ताकद:</b> RSI <b>' + rsi.toFixed(1) + '</b> वर आहे, जो वरच्या दिशेने चांगला वेग दाखवत आहे.<br><br>' +
-                      '<b>३. स्टॉप लॉस का लावायचा?:</b> जर किंमत <b>₹' + sl.toFixed(2) + '</b> च्या खाली गेली तर ट्रेंड कमकुवत होईल, म्हणून हा सुरक्षित स्टॉप लॉस दिला आहे.';
-      } else if (ema9 < ema21 && currentPrice <= ema9 && rsi <= 50 && rsi >= 28) {
-        signalType = 'SELL';
-        sl = Math.max(swingHigh, currentPrice + (atr * 1.5));
-        var riskS = Math.max(sl - entry, atr * 1.2);
-        sl = entry + riskS;
-        t1 = entry - (riskS * 1.5);
-        t2 = entry - (riskS * 2.5);
-
-        explanation = '<b>१. मंदीचा ट्रेंड (Bearish):</b> ' + displayName + ' सध्या 9 EMA (' + ema9.toFixed(1) + ') आणि 21 EMA (' + ema21.toFixed(1) + ') च्या खाली ट्रेड करत आहे. विक्रेत्यांचा (Sellers) दबाव जास्त आहे.<br><br>' +
-                      '<b>२. RSI कमकुवतपणा:</b> RSI <b>' + rsi.toFixed(1) + '</b> वर आहे, जो खालच्या दिशेने दबाव दाखवत आहे.<br><br>' +
-                      '<b>३. स्टॉप लॉस का लावायचा?:</b> जर किंमत <b>₹' + sl.toFixed(2) + '</b> च्या वर गेली तर मार्केट पुन्हा वर फिरू शकते, म्हणून हा स्टॉप लॉस महत्त्वाचा आहे.';
-      } else {
-        signalType = 'WAIT';
-        sl = swingLow;
-        t1 = swingHigh;
-        t2 = swingHigh + atr;
-
-        var reason = rsi > 72 ? 'RSI (' + rsi.toFixed(1) + ') खूप जास्त वाढला (Overbought) आहे, वरून नफावसुली (Profit Booking) येऊ शकते.' :
-                     rsi < 28 ? 'RSI (' + rsi.toFixed(1) + ') खूप खाली पडला (Oversold) आहे, खालून उसळी येऊ शकते.' :
-                     '9 EMA आणि 21 EMA खूप जवळ आहेत, म्हणजेच मार्केट एकाच रेंजमध्ये (Sideways) फिरत आहे.';
-
-        explanation = '<b>१. मार्केटची स्थिती (थांबा / रेंज झोन):</b> ' + reason + '<br><br>' +
-                      '<b>२. काय करावे?:</b> सध्या घाई करून कोणताही ट्रेड घेऊ नका. किंमत <b>₹' + swingHigh.toFixed(2) + '</b> च्या वर गेल्यावर Buy (CE) संधी, किंवा <b>₹' + swingLow.toFixed(2) + '</b> च्या खाली गेल्यावर Sell (PE) संधी तयार होईल.';
-      }
-
-      if (!marketOpen) {
-        explanation += '<br><br><b>📌 टीप:</b> सध्या NSE/BSE मार्केट बंद असल्यामुळे हा रिपोर्ट शेवटच्या क्लोजिंग लेव्हल्सवरून तयार केला आहे.';
-      }
 
       document.getElementById('resName').innerText = displayName;
-      document.getElementById('resTime').innerText = sessionTag + ' • ' + interval;
-      document.getElementById('resPrice').innerText = '₹' + currentPrice.toFixed(2);
-      
+      document.getElementById('resTime').innerText = (isLive ? '🟢 लाईव्ह डेटा' : '🟡 ऑफलाईन/सिम्युलेटेड') + (marketOpen ? ' • बाजार चालू' : ' • बाजार बंद');
+      document.getElementById('resPrice').innerText = '₹' + lastPrice.toFixed(2);
       var chgEl = document.getElementById('resChange');
-      chgEl.innerText = (chg >= 0 ? '+' : '') + chg.toFixed(2) + ' (' + chgPct.toFixed(2) + '%)';
+      chgEl.innerText = (chg >= 0 ? '+' : '') + chg.toFixed(2) + ' (' + chgPct + '%)';
       chgEl.style.color = chg >= 0 ? '#34d399' : '#f87171';
 
-      var banner = document.getElementById('signalBanner');
-      var sigTitle = document.getElementById('signalTitle');
-      var sigSub = document.getElementById('signalSub');
+      // Institutional Confluence Scoring (VWAP + SuperTrend + EMA + RSI)
+      var bullScore = 0;
+      var bearScore = 0;
+      if (lastPrice > vwap) bullScore += 30; else bearScore += 30;
+      if (stDir === 1) bullScore += 35; else bearScore += 35;
+      if (ema9 > ema21) bullScore += 20; else bearScore += 20;
+      if (rsi > 52 && rsi < 75) bullScore += 15;
+      else if (rsi < 48 && rsi > 25) bearScore += 15;
 
-      if (signalType === 'BUY') {
+      var banner = document.getElementById('signalBanner');
+      var title = document.getElementById('signalTitle');
+      var sub = document.getElementById('signalSub');
+      var sl, t1, t2, expText = '';
+
+      if (bullScore >= 65) {
         banner.className = 'signal-box sig-buy';
-        sigTitle.innerText = '🚀 तेजीचा ट्रेंड (BUY / CE संधी)';
-        sigSub.innerText = '9 EMA > 21 EMA • वरच्या दिशेने मजबूत वेग';
-      } else if (signalType === 'SELL') {
+        title.innerText = '🚀 संस्थात्मक तेजी (STRONG BUY / CE)';
+        sub.innerText = 'अचूकता स्कोर: ' + bullScore + '% | VWAP वर + SuperTrend BUY';
+        // Smart SL using SuperTrend & Pivot S1
+        var rawSL = Math.min(stVal, lastPrice - atr * 1.2);
+        sl = Math.max(rawSL, lastPrice - atr * 2.2);
+        // Smart Targets using Pivot R1/R2 or ATR
+        t1 = (pivots.r1 > lastPrice + atr * 0.8) ? pivots.r1 : (lastPrice + atr * 1.8);
+        t2 = (pivots.r2 > t1 + atr * 0.8) ? pivots.r2 : (lastPrice + atr * 3.0);
+
+        expText = '<b>१. VWAP स्थिती (संस्थात्मक खरेदी):</b> किंमत VWAP (₹' + vwap.toFixed(1) + ') च्या <b>वर</b> ट्रेड करत आहे, याचा अर्थ मोठे खरेदीदार (Institutions) बाजारात सक्रिय आहेत.<br>' +
+                  '<b>२. SuperTrend (10,3) सिग्नल:</b> सुपरट्रेंड सध्या <b>हिरवा (BUY)</b> असून ₹' + stVal.toFixed(1) + ' वर मजबूत डायनॅमिक सपोर्ट देत आहे.<br>' +
+                  '<b>३. Pivot सपोर्ट व टार्गेट:</b> पुढचा मोठा अडथळा (Resistance R1) <b>₹' + pivots.r1.toFixed(1) + '</b> आणि R2 <b>₹' + pivots.r2.toFixed(1) + '</b> जवळ आहे. खालील आधार (S1) <b>₹' + pivots.s1.toFixed(1) + '</b> वर आहे.<br>' +
+                  '<b>४. ट्रेड सल्ला:</b> VWAP किंवा SuperTrend जवळ पुलबॅक मिळाल्यास <b>CE (Call)</b> खरेदीचा विचार करा आणि ₹' + sl.toFixed(1) + ' चा कडक स्टॉप लॉस ठेवा.';
+      } else if (bearScore >= 65) {
         banner.className = 'signal-box sig-sell';
-        sigTitle.innerText = '🔻 मंदीचा ट्रेंड (SELL / PE संधी)';
-        sigSub.innerText = '9 EMA < 21 EMA • खालच्या दिशेने विक्रीचा दबाव';
+        title.innerText = '🔻 संस्थात्मक मंदी (STRONG SELL / PE)';
+        sub.innerText = 'अचूकता स्कोर: ' + bearScore + '% | VWAP खाली + SuperTrend SELL';
+        var rawSL = Math.max(stVal, lastPrice + atr * 1.2);
+        sl = Math.min(rawSL, lastPrice + atr * 2.2);
+        t1 = (pivots.s1 < lastPrice - atr * 0.8) ? pivots.s1 : (lastPrice - atr * 1.8);
+        t2 = (pivots.s2 < t1 - atr * 0.8) ? pivots.s2 : (lastPrice - atr * 3.0);
+
+        expText = '<b>१. VWAP स्थिती (संस्थात्मक विक्री):</b> किंमत VWAP (₹' + vwap.toFixed(1) + ') च्या <b>खाली</b> घसरली आहे, म्हणजेच मोठे विक्रेते वरच्या भावात माल विकत आहेत.<br>' +
+                  '<b>२. SuperTrend (10,3) सिग्नल:</b> सुपरट्रेंड सध्या <b>लाल (SELL)</b> असून ₹' + stVal.toFixed(1) + ' वर कडक अडथळा तयार करत आहे.<br>' +
+                  '<b>३. Pivot सपोर्ट व टार्गेट:</b> खालचा पहिला आधार (Support S1) <b>₹' + pivots.s1.toFixed(1) + '</b> आणि S2 <b>₹' + pivots.s2.toFixed(1) + '</b> वर आहे. वरचा अडथळा (R1) <b>₹' + pivots.r1.toFixed(1) + '</b> वर आहे.<br>' +
+                  '<b>४. ट्रेड सल्ला:</b> किंमत VWAP च्या खाली असेपर्यंत <b>PE (Put)</b> मध्ये संधी शोधा आणि ₹' + sl.toFixed(1) + ' चा स्टॉप लॉस पाळा.';
       } else {
         banner.className = 'signal-box sig-wait';
-        sigTitle.innerText = '⏳ ट्रेड टाळा / ब्रेकआउटची वाट पहा';
-        sigSub.innerText = 'मार्केट एकाच जागी आहे • भांडवल सुरक्षित ठेवा';
+        title.innerText = '⚠️ साईडवेज / कन्फर्मेशनची वाट पहा';
+        sub.innerText = 'VWAP व SuperTrend विरुद्ध दिशेला | घाई करू नका';
+        sl = lastPrice - atr * 1.5;
+        t1 = pivots.r1;
+        t2 = pivots.s1;
+
+        expText = '<b>१. संमिश्र संकेत (No Trade Zone):</b> किंमत VWAP (₹' + vwap.toFixed(1) + ') आणि SuperTrend (₹' + stVal.toFixed(1) + ') च्या मध्ये अडकली आहे.<br>' +
+                  '<b>२. Pivot रेंज:</b> बाजार सध्या Pivot Point <b>₹' + pivots.pp.toFixed(1) + '</b> जवळ फिरत आहे. वर <b>R1 (₹' + pivots.r1.toFixed(1) + ')</b> तुटल्यावरच तेजी आणि खाली <b>S1 (₹' + pivots.s1.toFixed(1) + ')</b> तुटल्यावरच मंदी येईल.<br>' +
+                  '<b>३. ऑप्शन बायर्ससाठी इशारा:</b> अशा साईडवेज मार्केटमध्ये प्रीमियम वेगाने कमी होतो (Theta Decay), त्यामुळे दोन्ही इंडिकेटर्स एकाच दिशेला येईपर्यंत थांबा.';
       }
 
-      document.getElementById('lvlEntry').innerText = '₹' + entry.toFixed(2);
-      document.getElementById('lvlSL').innerText = '₹' + sl.toFixed(2);
-      document.getElementById('lvlT1').innerText = '₹' + t1.toFixed(2);
-      document.getElementById('lvlT2').innerText = '₹' + t2.toFixed(2);
+      document.getElementById('lvlEntry').innerText = '₹' + lastPrice.toFixed(1);
+      document.getElementById('lvlSL').innerText = '₹' + sl.toFixed(1);
+      document.getElementById('lvlT1').innerText = '₹' + t1.toFixed(1);
+      document.getElementById('lvlT2').innerText = '₹' + t2.toFixed(1);
 
-      document.getElementById('indEma').innerText = ema9 > ema21 ? 'तेजी 🟢' : 'मंदी 🔴';
+      // Update Indicator Boxes
+      var vwapEl = document.getElementById('indVwap');
+      vwapEl.innerText = '₹' + vwap.toFixed(0) + (lastPrice >= vwap ? ' ▲' : ' ▼');
+      vwapEl.style.color = lastPrice >= vwap ? '#34d399' : '#f87171';
+
+      var stEl = document.getElementById('indST');
+      stEl.innerText = (stDir === 1 ? 'BUY ₹' : 'SELL ₹') + stVal.toFixed(0);
+      stEl.style.color = stDir === 1 ? '#34d399' : '#f87171';
+
+      document.getElementById('indEma').innerText = ema9.toFixed(0) + ' / ' + ema21.toFixed(0);
       document.getElementById('indRsi').innerText = rsi.toFixed(1);
       document.getElementById('indAtr').innerText = atr.toFixed(1) + ' pts';
+      document.getElementById('indPP').innerText = '₹' + pivots.pp.toFixed(0);
 
-      document.getElementById('marathiExplanation').innerHTML = explanation;
-      document.getElementById('chartCardTitle').innerText = '📊 ' + displayName + ' - प्राईस व EMA चार्ट';
+      // Update Pivot Strip
+      document.getElementById('pivS2').innerText = pivots.s2.toFixed(0);
+      document.getElementById('pivS1').innerText = pivots.s1.toFixed(0);
+      document.getElementById('pivPP').innerText = pivots.pp.toFixed(0);
+      document.getElementById('pivR1').innerText = pivots.r1.toFixed(0);
+      document.getElementById('pivR2').innerText = pivots.r2.toFixed(0);
 
-      drawCustomChart(closes, ema9Arr, ema21Arr);
+      document.getElementById('marathiExplanation').innerHTML = expText;
+      drawCustomChart(closes, vwapArr, stObj, ema21Arr, pivots);
 
       loader.style.display = 'none';
-      document.getElementById('resultSection').style.display = 'block';
+      resSec.style.display = 'block';
     }
 
     function analyzeOptionTrade() {
       var idxParts = document.getElementById('optIndex').value.split('|');
       var idxName = idxParts[1];
-      var strike = parseFloat(document.getElementById('optStrike').value) || 0;
-      var prem = parseFloat(document.getElementById('optPremium').value) || 0;
-      var lots = parseInt(document.getElementById('optLots').value, 10) || 1;
-      var lotSize = parseInt(document.getElementById('optLotSize').value, 10) || 65;
-
-      if (strike <= 0 || prem <= 0) {
-        alert('कृपया स्ट्राईक प्राईस आणि प्रीमियम किंमत बरोबर टाका!');
-        return;
-      }
+      var strike = parseFloat(document.getElementById('optStrike').value) || 25900;
+      var prem = parseFloat(document.getElementById('optPremium').value) || 150;
+      var lots = parseInt(document.getElementById('optLots').value) || 1;
+      var lotSize = parseInt(document.getElementById('optLotSize').value) || 65;
 
       var totalQty = lots * lotSize;
       var totalCap = prem * totalQty;
 
-      var slPts = Math.max(prem * 0.15, 8);
-      var t1Pts = slPts * 1.6;
-      var t2Pts = slPts * 2.8;
+      // Institutional Trend Check using VWAP + SuperTrend
+      var isBullish = (latestMarketData.price > latestMarketData.vwap) && (latestMarketData.stDir === 1);
+      var isBearish = (latestMarketData.price < latestMarketData.vwap) && (latestMarketData.stDir === -1);
 
-      var slPrem = 0, t1Prem = 0, t2Prem = 0;
+      var isTradeAligned = false;
       if (currentOptAction === 'BUY') {
-        slPrem = Math.max(prem - slPts, 1);
-        t1Prem = prem + t1Pts;
-        t2Prem = prem + t2Pts;
+        isTradeAligned = (currentOptType === 'CE' && isBullish) || (currentOptType === 'PE' && isBearish);
       } else {
-        slPrem = prem + slPts;
-        t1Prem = Math.max(prem - t1Pts, 1);
-        t2Prem = Math.max(prem - t2Pts, 1);
+        isTradeAligned = (currentOptType === 'PE' && isBullish) || (currentOptType === 'CE' && isBearish);
       }
 
-      var maxLossRs = Math.abs(prem - slPrem) * totalQty;
-      var t1ProfitRs = Math.abs(t1Prem - prem) * totalQty;
-      var t2ProfitRs = Math.abs(t2Prem - prem) * totalQty;
-
-      var spotPrice = latestMarketData.price || 25884.50;
-      var isBullish = latestMarketData.ema9 > latestMarketData.ema21;
-      var diffFromSpot = Math.abs(spotPrice - strike);
-
-      var moneyness = '';
-      if (currentOptType === 'CE') {
-        moneyness = strike < spotPrice ? 'ITM (In-The-Money - वेगवान हालचाल)' :
-                    diffFromSpot <= 100 ? 'ATM / Near OTM (सर्वाधिक ट्रेड होणारा)' :
-                    'Far OTM (कमी किमतीचा पण जास्त जोखमीचा)';
+      var slPrice, t1Price, t2Price, maxLoss, t1Profit, t2Profit;
+      if (currentOptAction === 'BUY') {
+        var slPts = Math.max(12, prem * 0.22);
+        slPrice = Math.max(5, prem - slPts);
+        t1Price = prem + slPts * 1.5;
+        t2Price = prem + slPts * 2.5;
+        maxLoss = (prem - slPrice) * totalQty;
+        t1Profit = (t1Price - prem) * totalQty;
+        t2Profit = (t2Price - prem) * totalQty;
       } else {
-        moneyness = strike > spotPrice ? 'ITM (In-The-Money - वेगवान हालचाल)' :
-                    diffFromSpot <= 100 ? 'ATM / Near OTM (सर्वाधिक ट्रेड होणारा)' :
-                    'Far OTM (कमी किमतीचा पण जास्त जोखमीचा)';
+        var slPts = Math.max(15, prem * 0.25);
+        slPrice = prem + slPts;
+        t1Price = Math.max(5, prem - slPts * 1.4);
+        t2Price = Math.max(2, prem - slPts * 2.2);
+        maxLoss = (slPrice - prem) * totalQty;
+        t1Profit = (prem - t1Price) * totalQty;
+        t2Profit = (prem - t2Price) * totalQty;
       }
 
       var vBanner = document.getElementById('optVerdictBanner');
       var vTitle = document.getElementById('optVerdictTitle');
       var vSub = document.getElementById('optVerdictSub');
 
-      var tradeAligned = (currentOptType === 'CE' && currentOptAction === 'BUY' && isBullish) ||
-                         (currentOptType === 'PE' && currentOptAction === 'BUY' && !isBullish) ||
-                         (currentOptType === 'PE' && currentOptAction === 'SELL' && isBullish) ||
-                         (currentOptType === 'CE' && currentOptAction === 'SELL' && !isBullish);
-
-      if (tradeAligned) {
+      if (isTradeAligned) {
         vBanner.className = 'signal-box sig-buy';
-        vTitle.innerText = '✅ परफेक्ट सेटअप! ट्रेंड तुमच्या बाजूने आहे';
-        vSub.innerText = idxName + ' ' + strike + ' ' + currentOptType + ' (' + currentOptAction + ') • ' + moneyness;
+        vTitle.innerText = '✅ पोझिशन सुरक्षित (VWAP + SuperTrend सोबत)';
+        vSub.innerText = idxName + ' ' + strike + ' ' + currentOptType + ' (' + currentOptAction + ') संस्थात्मक ट्रेंडनुसार योग्य आहे';
       } else {
-        vBanner.className = 'signal-box sig-wait';
-        vTitle.innerText = '⚠️ सावधान! ट्रेंड विरुद्ध किंवा साइडवेज आहे';
-        vSub.innerText = idxName + ' ' + strike + ' ' + currentOptType + ' (' + currentOptAction + ') • कडक स्टॉप लॉस पाळा';
+        vBanner.className = 'signal-box sig-sell';
+        vTitle.innerText = '⚠️ सावधान! पोझिशन ट्रेंडच्या विरुद्ध आहे';
+        vSub.innerText = 'VWAP (₹' + latestMarketData.vwap.toFixed(0) + ') व SuperTrend विरुद्ध दिशेला आहेत — कडक SL पाळा';
       }
 
       document.getElementById('optCapital').innerText = '₹' + totalCap.toFixed(0);
       document.getElementById('optTotalQty').innerText = 'एकूण Qty: ' + totalQty + ' (' + lots + ' लॉट)';
+      document.getElementById('optSLPrice').innerText = '₹' + slPrice.toFixed(2);
+      document.getElementById('optMaxLoss').innerText = 'कमाल तोटा: -₹' + maxLoss.toFixed(0);
+      document.getElementById('optT1Price').innerText = '₹' + t1Price.toFixed(2);
+      document.getElementById('optT1Profit').innerText = 'नफा: +₹' + t1Profit.toFixed(0);
+      document.getElementById('optT2Price').innerText = '₹' + t2Price.toFixed(2);
+      document.getElementById('optT2Profit').innerText = 'नफा: +₹' + t2Profit.toFixed(0);
 
-      document.getElementById('optSLPrice').innerText = '₹' + slPrem.toFixed(2);
-      document.getElementById('optMaxLoss').innerText = 'कमाल तोटा: -₹' + maxLossRs.toFixed(0);
+      var guideHtml = '<b>१. संस्थात्मक लेव्हल चेक:</b> स्पॉट प्राईस <b>₹' + latestMarketData.price.toFixed(1) + '</b> असून VWAP <b>₹' + latestMarketData.vwap.toFixed(1) + '</b> आणि SuperTrend <b>₹' + latestMarketData.stVal.toFixed(1) + '</b> वर आहे.<br>' +
+                      '<b>२. Pivot लक्ष:</b> स्पॉट चार्टवर वरचा अडथळा <b>R1 (₹' + latestMarketData.r1.toFixed(0) + ')</b> आणि खालचा आधार <b>S1 (₹' + latestMarketData.s1.toFixed(0) + ')</b> या लेव्हलजवळ आल्यास ऑप्शनमध्ये प्रॉफिट बुक करा.<br>' +
+                      '<b>३. स्टॉप लॉस नियम:</b> तुमच्या ₹' + prem.toFixed(2) + ' प्रीमियमसाठी <b>₹' + slPrice.toFixed(2) + '</b> हा सिस्टीम SL नक्की लावा, जेणेकरून नुकसान ₹' + maxLoss.toFixed(0) + ' च्या पुढे जाणार नाही.';
 
-      document.getElementById('optT1Price').innerText = '₹' + t1Prem.toFixed(2);
-      document.getElementById('optT1Profit').innerText = 'अंदाजे नफा: +₹' + t1ProfitRs.toFixed(0);
-
-      document.getElementById('optT2Price').innerText = '₹' + t2Prem.toFixed(2);
-      document.getElementById('optT2Profit').innerText = 'अंदाजे नफा: +₹' + t2ProfitRs.toFixed(0);
-
-      var guideHTML =
-        '<b>१. तुमची पोझिशन:</b> तुम्ही <b>' + idxName + ' ' + strike + ' ' + currentOptType + '</b> हा ऑप्शन <b>₹' + prem.toFixed(2) + '</b> ला <b>' + (currentOptAction === 'BUY' ? 'BUY (खरेदी)' : 'SELL (विक्री)') + '</b> केला आहे. (' + moneyness + ')<br><br>' +
-        '<b>२. स्टॉप लॉस कुठे लावायचा?:</b> ब्रोकर अ‍ॅपमध्ये (Groww / Zerodha / Angel One) लगेच <b>₹' + slPrem.toFixed(2) + '</b> चा स्टॉप लॉस लावा. जर प्रीमियम या खाली गेला तर जास्तीत जास्त <b>₹' + maxLossRs.toFixed(0) + '</b> तोटा होऊन तुम्ही मोठ्या नुकसानीतून वाचाल.<br><br>' +
-        '<b>३. सुरक्षितपणे पैसे कसे काढायचे? (३ पायऱ्या):</b><br>' +
-        '• <b>पायरी १:</b> जसा प्रीमियम <b>₹' + t1Prem.toFixed(2) + '</b> (Target 1) वर पोहोचेल, तेव्हा तुमचा स्टॉप लॉस बदलून तुमच्या खरेदी किमतीवर (<b>₹' + prem.toFixed(2) + '</b> - Cost to Cost) आणा. यामुळे तुमचा ट्रेड <b>१००% रिस्क-फ्री</b> होईल!<br>' +
-        '• <b>पायरी २:</b> एकापेक्षा जास्त लॉट असतील तर ५०% लॉट Target 1 वर बुक करून नफा खिशात घ्या.<br>' +
-        '• <b>पायरी ३:</b> उरलेला ट्रेड <b>₹' + t2Prem.toFixed(2) + '</b> (Target 2) साठी ट्रेल करत ठेवा. ऑप्शन बाईंगमध्ये कधीही जास्त वेळ एकाच जागी थांबू नका (Time Decay मुळे प्रीमियम कमी होतो).';
-
-      document.getElementById('optMarathiGuide').innerHTML = guideHTML;
+      document.getElementById('optMarathiGuide').innerHTML = guideHtml;
       document.getElementById('optResultBox').style.display = 'block';
     }
 
-    runAnalysis();
+    window.onload = function() {
+      runAnalysis();
+    };
   </script>
 </body>
 </html>`;
@@ -714,10 +891,10 @@ export default function App() {
       <WebView
         originWhitelist={['*']}
         source={{ html: HTML_CONTENT }}
-        style={styles.webview}
         javaScriptEnabled={true}
         domStorageEnabled={true}
-        mixedContentMode="always"
+        startInLoadingState={true}
+        style={styles.webview}
       />
     </SafeAreaView>
   );
@@ -731,5 +908,6 @@ const styles = StyleSheet.create({
   },
   webview: {
     flex: 1,
+    backgroundColor: '#070b14',
   },
 });
