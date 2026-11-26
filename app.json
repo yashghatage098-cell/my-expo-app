@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "AURA Market AI",
+    "slug": "aura-market-ai-96",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "android": {
+      "package": "com.aura.marketanalyzer96"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "8a3107fe-057c-448d-b28f-4e2c4e73cd05"
+      }
+    }
+  }
+}
