@@ -567,22 +567,52 @@ const HTML_CONTENT = `<!DOCTYPE html>
       });
     }
 
+    async function fetchLiveGooglePrice(yahooSym) {
+      var gMap = { "^NSEI": "NIFTY_50:INDEXNSE", "^NSEBANK": "NIFTY_BANK:INDEXNSE", "^CNXFIN": "NIFTY_FIN_SERVICE:INDEXNSE", "^BSESN": "SENSEX:INDEXBOM" };
+      var gSym = gMap[yahooSym] || (yahooSym.replace(".NS", "") + ":NSE");
+      var gUrl = "https://www.google.com/finance/quote/" + gSym;
+      var proxies = [
+        "https://api.allorigins.win/get?url=" + encodeURIComponent(gUrl),
+        "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(gUrl)
+      ];
+      for (var i = 0; i < proxies.length; i++) {
+        try {
+          var res = await fetchWithTimeout(proxies[i], 4500);
+          if (res.ok) {
+            var txt = await res.text();
+            if (txt.indexOf("contents") !== -1) { try { txt = JSON.parse(txt).contents; } catch(e){} }
+            var m = txt.match(/data-last-price="([0-9.]+)"/);
+            var pc = txt.match(/data-previous-close="([0-9.]+)"/);
+            if (m && parseFloat(m[1]) > 10) {
+              return { price: parseFloat(m[1]), prev: pc ? parseFloat(pc[1]) : parseFloat(m[1]) };
+            }
+          }
+        } catch (e) {}
+      }
+      return null;
+    }
+
     async function fetchMarketJSON(yahooSym, interval, range) {
-      var u1 = 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(yahooSym) + '?interval=' + interval + '&range=' + range;
+      var ts = Date.now();
+      var u1 = 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(yahooSym) + '?interval=' + interval + '&range=' + range + '&_=' + ts;
       var endpoints = [
-        u1,
-        'https://query2.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(yahooSym) + '?interval=' + interval + '&range=' + range,
         'https://api.allorigins.win/raw?url=' + encodeURIComponent(u1),
-        'https://corsproxy.io/?' + encodeURIComponent(u1)
+        'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u1),
+        'https://corsproxy.io/?' + encodeURIComponent(u1),
+        u1
       ];
       for (var i = 0; i < endpoints.length; i++) {
         try {
-          var res = await fetchWithTimeout(endpoints[i], 3500);
+          var res = await fetchWithTimeout(endpoints[i], 4500);
           if (res.ok) {
             var data = await res.json();
             if (data && data.chart && data.chart.result && data.chart.result[0]) return { json: data, isLive: true };
           }
         } catch (e) {}
+      }
+      var gLive = await fetchLiveGooglePrice(yahooSym);
+      if (gLive) {
+        return { googleLive: gLive, isLive: true };
       }
       return null;
     }
@@ -729,7 +759,13 @@ const HTML_CONTENT = `<!DOCTYPE html>
         } catch (e) { isLive = false; }
       }
 
-      if (!isLive || closes.length < 15) {
+      if (fetched && fetched.googleLive) {
+        var gl = fetched.googleLive;
+        var fb = buildFallbackSeries(gl.price);
+        closes = fb.closes; highs = fb.highs; lows = fb.lows; volumes = fb.volumes;
+        prevClose = gl.prev;
+        isLive = true;
+      } else if (!isLive || closes.length < 15) {
         var fb = buildFallbackSeries(basePrice);
         closes = fb.closes; highs = fb.highs; lows = fb.lows; volumes = fb.volumes; prevClose = fb.prevClose;
         isLive = false;
