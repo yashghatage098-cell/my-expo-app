@@ -434,6 +434,7 @@ const HTML_CONTENT = `<!DOCTYPE html>
       document.getElementById('tabOptionBtn').classList.toggle('active', tab === 'option');
       document.getElementById('tabJournalBtn').classList.toggle('active', tab === 'journal');
       if (tab === 'journal') renderJournal();
+      if (tab === 'option' && document.getElementById('optResultBox').style.display === 'block') analyzeOptionTrade();
     }
 
     function setOptType(type) {
@@ -683,6 +684,9 @@ const HTML_CONTENT = `<!DOCTYPE html>
 
       document.getElementById('loaderBox').style.display = 'none';
       document.getElementById('resultSection').style.display = 'block';
+      if (document.getElementById('secOption').style.display === 'block' && document.getElementById('optResultBox').style.display === 'block') {
+        analyzeOptionTrade();
+      }
     };
 
     function analyzeOptionTrade() {
