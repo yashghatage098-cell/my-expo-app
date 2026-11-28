@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef } from 'react';
 import { StyleSheet, SafeAreaView, StatusBar, Platform } from 'react-native';
 import { WebView } from 'react-native-webview';
 
@@ -7,7 +7,7 @@ const HTML_CONTENT = `<!DOCTYPE html>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>AURA Market AI Ultimate</title>
+  <title>AURA Market AI Pro Ultimate</title>
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
     body { background: #070b14; color: #f8fafc; padding: 12px; margin: 0; padding-bottom: 50px; }
@@ -72,8 +72,8 @@ const HTML_CONTENT = `<!DOCTYPE html>
 
     .ind-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 11px; }
     .ind-box { background: #070b14; border: 1px solid #1e293b; padding: 8px 4px; border-radius: 8px; text-align: center; }
-    .ind-lbl { font-size: 10px; color: #94a3b8; }
-    .ind-val { font-size: 12px; font-weight: 800; margin-top: 2px; color: #f8fafc; }
+    .ind-lbl { font-size: 9.5px; color: #94a3b8; font-weight: 600; }
+    .ind-val { font-size: 11.5px; font-weight: 800; margin-top: 2px; color: #f8fafc; }
 
     .pivot-strip { display: flex; justify-content: space-between; background: #070b14; border: 1px solid #1e293b; border-radius: 8px; padding: 8px 4px; margin-bottom: 11px; text-align: center; }
     .piv-item { flex: 1; border-right: 1px solid #1e293b; }
@@ -88,13 +88,12 @@ const HTML_CONTENT = `<!DOCTYPE html>
     .chart-legend { display: flex; flex-wrap: wrap; justify-content: space-around; gap: 6px; font-size: 10px; margin-top: 6px; color: #94a3b8; }
     .j-item { display: flex; justify-content: space-between; align-items: center; background: #070b14; padding: 9px 10px; border-radius: 8px; border: 1px solid #1e293b; margin-bottom: 6px; font-size: 12px; }
     .disclaimer { font-size: 10px; color: #64748b; text-align: center; margin-top: 12px; line-height: 1.4; }
-    .loader { text-align: center; color: #38bdf8; font-size: 12.5px; padding: 14px; display: none; }
   </style>
 </head>
 <body>
 
-  <h2>📈 AURA मार्केट AI Ultimate</h2>
-  <div class="sub">Native Live Feed • VWAP • SuperTrend • Pivot • PCR</div>
+  <h2>📈 AURA मार्केट AI Pro</h2>
+  <div class="sub">15m+5m Sync • ADX • India VIX • VWAP • SuperTrend • PCR</div>
 
   <div class="tabs">
     <div class="tab-btn active" id="tabMarketBtn" onclick="switchTab('market')">📊 मार्केट AI</div>
@@ -102,7 +101,7 @@ const HTML_CONTENT = `<!DOCTYPE html>
     <div class="tab-btn" id="tabJournalBtn" onclick="switchTab('journal')">📒 ट्रेड डायरी</div>
   </div>
 
-  <!-- TAB 1: MARKET CONFLUENCE ENGINE -->
+  <!-- TAB 1: UNIFIED CONFLUENCE ENGINE -->
   <div id="secMarket">
     <div class="card">
       <div class="auto-bar">
@@ -113,7 +112,7 @@ const HTML_CONTENT = `<!DOCTYPE html>
       <div class="row">
         <div>
           <label>१. इंडेक्स / शेअर</label>
-          <select id="symbolSelect" onchange="requestNativeFetch(false)">
+          <select id="symbolSelect" onchange="requestNativeFetch()">
             <option value="^NSEI|NIFTY 50|65|25768.80|50">NIFTY 50</option>
             <option value="^NSEBANK|BANK NIFTY|30|53400.00|100">BANK NIFTY</option>
             <option value="^CNXFIN|FIN NIFTY|60|24700.00|50">FIN NIFTY</option>
@@ -124,9 +123,9 @@ const HTML_CONTENT = `<!DOCTYPE html>
           </select>
         </div>
         <div>
-          <label>२. टाईमफ्रेम</label>
-          <select id="tfSelect" onchange="requestNativeFetch(false)">
-            <option value="5m|5d" selected>५ मिनिटे (Scalp)</option>
+          <label>२. एन्ट्री टाईमफ्रेम</label>
+          <select id="tfSelect" onchange="requestNativeFetch()">
+            <option value="5m|5d" selected>५ मिनिटे (15m Sync)</option>
             <option value="15m|5d">१५ मिनिटे (Intraday)</option>
             <option value="60m|1mo">१ तास (Swing)</option>
             <option value="1d|6mo">१ दिवस (Positional)</option>
@@ -136,25 +135,23 @@ const HTML_CONTENT = `<!DOCTYPE html>
 
       <div class="row">
         <div>
-          <label>३. Option Chain PCR (रिकामे ठेवल्यास Auto)</label>
-          <input type="number" id="manualPcrInput" step="0.01" placeholder="Auto किंवा उदा. 0.85">
+          <label>३. Option Chain PCR (Auto)</label>
+          <input type="number" id="manualPcrInput" step="0.01" placeholder="Auto किंवा उदा. 0.85" oninput="recalcFromLast()">
         </div>
         <div>
           <label>४. तुमचे भांडवल (₹ Capital)</label>
-          <input type="number" id="userCapitalInput" value="5000" placeholder="उदा. 5000">
+          <input type="number" id="userCapitalInput" value="5000" placeholder="उदा. 5000" oninput="recalcFromLast()">
         </div>
       </div>
 
-      <button class="btn-analyze" onclick="requestNativeFetch(false)">🔄 आत्ताच लाईव्ह रिफ्रेश करा</button>
+      <button class="btn-analyze" onclick="requestNativeFetch()">🔄 आत्ताच लाईव्ह रिफ्रेश करा</button>
     </div>
 
-    <div class="loader" id="loaderBox">⏳ NSE/BSE लाईव्ह डेटा आणला जात आहे...</div>
-
-    <div id="resultSection" style="display:none;">
+    <div id="resultSection">
       <div class="price-banner">
         <div>
           <div class="sym-name" id="resName">NIFTY 50</div>
-          <div class="sym-sub" id="resTime">अपडेटेड</div>
+          <div class="sym-sub" id="resTime">सिंक होत आहे...</div>
         </div>
         <div>
           <div class="live-price" id="resPrice">₹0.00</div>
@@ -163,9 +160,9 @@ const HTML_CONTENT = `<!DOCTYPE html>
       </div>
 
       <div class="signal-box sig-buy" id="signalBanner">
-        <div id="trapOrPakkaBadge" style="display:inline-block; padding:4px 12px; border-radius:20px; font-size:11.5px; font-weight:900; margin-bottom:6px; background:#064e3b; color:#34d399; border:1px solid #10b981;">✅ पक्का सिग्नल (ENTRY घ्या)</div>
-        <div class="sig-title" id="signalTitle">🚀 संस्थात्मक तेजी</div>
-        <div class="sig-conf" id="signalSub">Confluence स्कोर</div>
+        <div id="trapOrPakkaBadge" style="display:inline-block; padding:4px 12px; border-radius:20px; font-size:11.5px; font-weight:900; margin-bottom:6px; background:#064e3b; color:#34d399; border:1px solid #10b981;">✅ पक्का सिग्नल</div>
+        <div class="sig-title" id="signalTitle">संस्थात्मक विश्लेषण</div>
+        <div class="sig-conf" id="signalSub">15m + 5m + ADX + VIX तपासणी</div>
       </div>
 
       <div class="strike-banner">
@@ -198,7 +195,20 @@ const HTML_CONTENT = `<!DOCTYPE html>
         </div>
       </div>
 
+      <!-- 9 INTEGRATED INSTITUTIONAL METRICS -->
       <div class="ind-grid">
+        <div class="ind-box">
+          <div class="ind-lbl">15m मुख्य ट्रेंड</div>
+          <div class="ind-val" id="indMtf">-</div>
+        </div>
+        <div class="ind-box">
+          <div class="ind-lbl">ADX (14) ताकद</div>
+          <div class="ind-val" id="indAdx">-</div>
+        </div>
+        <div class="ind-box">
+          <div class="ind-lbl">India VIX</div>
+          <div class="ind-val" id="indVix">-</div>
+        </div>
         <div class="ind-box">
           <div class="ind-lbl">VWAP लेव्हल</div>
           <div class="ind-val" id="indVwap">-</div>
@@ -249,7 +259,7 @@ const HTML_CONTENT = `<!DOCTYPE html>
       </div>
 
       <div class="card">
-        <div class="card-title">🧠 एकत्रित मराठी विश्लेषण</div>
+        <div class="card-title">🧠 एकत्रित संस्थात्मक विश्लेषण</div>
         <div class="explain-box" id="marathiExplanation"></div>
       </div>
 
@@ -266,12 +276,12 @@ const HTML_CONTENT = `<!DOCTYPE html>
     </div>
   </div>
 
-  <!-- TAB 2: OPTION TRADE & RISK CALCULATOR -->
+  <!-- TAB 2: INSTANT OPTION TRADE & RISK CALCULATOR -->
   <div id="secOption" style="display:none;">
     <div class="card">
       <div class="card-title">🎯 माझा ऑप्शन ट्रेड व रिस्क कॅल्क्युलेटर</div>
       <label>१. कोणता इंडेक्स आहे?</label>
-      <select id="optIndex" onchange="updateLotSize()">
+      <select id="optIndex" onchange="updateLotSize(); analyzeOptionTrade();">
         <option value="^NSEI|NIFTY|65">NIFTY 50 (लॉट साईज: 65)</option>
         <option value="^NSEBANK|BANK NIFTY|30">BANK NIFTY (लॉट साईज: 30)</option>
         <option value="^CNXFIN|FIN NIFTY|60">FIN NIFTY (लॉट साईज: 60)</option>
@@ -309,10 +319,10 @@ const HTML_CONTENT = `<!DOCTYPE html>
       <button class="btn-analyze" onclick="analyzeOptionTrade()">🛡️ ट्रेड आणि रिस्क तपासा</button>
     </div>
 
-    <div id="optResultBox" style="display:none;">
+    <div id="optResultBox">
       <div class="signal-box sig-buy" id="optVerdictBanner">
         <div class="sig-title" id="optVerdictTitle">ट्रेड रिपोर्ट</div>
-        <div class="sig-conf" id="optVerdictSub">संस्थात्मक ट्रेंड तपासणी</div>
+        <div class="sig-conf" id="optVerdictSub">15m + ADX + VIX तपासणी</div>
       </div>
       <div class="levels-grid">
         <div class="lvl-box">
@@ -337,7 +347,7 @@ const HTML_CONTENT = `<!DOCTYPE html>
         </div>
       </div>
       <div class="card">
-        <div class="card-title">🛡️ सुरक्षित ट्रेड गाईड</div>
+        <div class="card-title">🛡️ सुरक्षित ट्रेड व Trailing SL गाईड</div>
         <div class="explain-box" id="optMarathiGuide"></div>
       </div>
     </div>
@@ -381,16 +391,21 @@ const HTML_CONTENT = `<!DOCTYPE html>
   <div class="disclaimer">⚠️ हा अ‍ॅप केवळ तांत्रिक विश्लेषणासाठी आहे. ट्रेड घेताना स्टॉप लॉस नक्की वापरा.</div>
 
   <script>
-    var latestMarketData = { price: 25768.80, ema9: 25780, ema21: 25800, vwap: 25807, stVal: 25835, stDir: -1, pcr: 0.85, pp: 25800, r1: 25860, r2: 25910, s1: 25730, s2: 25680, rsi: 42, atr: 35 };
+    var lastRawPayload = { isLive: false };
+    var latestMarketData = {
+      price: 25768.80, ema9: 25780, ema21: 25800, vwap: 25807,
+      stVal: 25835, stDir: -1, pcr: 0.85, pp: 25800, r1: 25860, r2: 25910, s1: 25730, s2: 25680,
+      rsi: 42, atr: 35, adx: 26, mtfDir: -1, vix: 14.2, vixChg: 1.5
+    };
     var currentOptType = 'CE', currentOptAction = 'BUY';
-    var autoEnabled = true, autoCountdown = 15, lastSignalState = '';
+    var autoEnabled = true, autoCountdown = 15;
 
     setInterval(function() {
       if (!autoEnabled) return;
       autoCountdown--;
       if (autoCountdown <= 0) {
         autoCountdown = 15;
-        requestNativeFetch(true);
+        requestNativeFetch();
       }
       document.getElementById('autoStatusText').innerText = '🟢 ऑटो-रिफ्रेश चालू: ' + autoCountdown + 's';
     }, 1000);
@@ -403,20 +418,16 @@ const HTML_CONTENT = `<!DOCTYPE html>
         autoCountdown = 15;
         btn.innerText = 'OFF करा'; btn.className = 'auto-btn auto-on';
         txt.innerText = '🟢 ऑटो-रिफ्रेश चालू: 15s';
-        requestNativeFetch(true);
+        requestNativeFetch();
       } else {
         btn.innerText = 'ON करा'; btn.className = 'auto-btn auto-off';
         txt.innerText = '⏸️ ऑटो-रिफ्रेश बंद (मॅन्युअल)';
       }
     }
 
-    function requestNativeFetch(isSilent) {
+    function requestNativeFetch() {
       var symParts = document.getElementById('symbolSelect').value.split('|');
       var tfParts = document.getElementById('tfSelect').value.split('|');
-      if (!isSilent) {
-        document.getElementById('loaderBox').style.display = 'block';
-        document.getElementById('resultSection').style.display = 'none';
-      }
       if (window.ReactNativeWebView) {
         window.ReactNativeWebView.postMessage(JSON.stringify({
           type: 'FETCH_MARKET',
@@ -427,6 +438,10 @@ const HTML_CONTENT = `<!DOCTYPE html>
       }
     }
 
+    function recalcFromLast() {
+      window.onNativeMarketData(lastRawPayload);
+    }
+
     function switchTab(tab) {
       document.getElementById('secMarket').style.display = tab === 'market' ? 'block' : 'none';
       document.getElementById('secOption').style.display = tab === 'option' ? 'block' : 'none';
@@ -434,8 +449,8 @@ const HTML_CONTENT = `<!DOCTYPE html>
       document.getElementById('tabMarketBtn').classList.toggle('active', tab === 'market');
       document.getElementById('tabOptionBtn').classList.toggle('active', tab === 'option');
       document.getElementById('tabJournalBtn').classList.toggle('active', tab === 'journal');
-      if (tab === 'journal') renderJournal();
       if (tab === 'option') analyzeOptionTrade();
+      if (tab === 'journal') renderJournal();
     }
 
     function setOptType(type) {
@@ -472,6 +487,29 @@ const HTML_CONTENT = `<!DOCTYPE html>
       for (var i = 1; i < closes.length; i++) trs.push(Math.max(highs[i] - lows[i], Math.abs(highs[i] - closes[i - 1]), Math.abs(lows[i] - closes[i - 1])));
       var slice = trs.slice(-period);
       return slice.reduce(function(a, b) { return a + b; }, 0) / (slice.length || 1);
+    }
+    function calcADX(highs, lows, closes, period) {
+      if (closes.length <= period + 2) return 24;
+      var plusDM = [], minusDM = [], tr = [];
+      for (var i = 1; i < closes.length; i++) {
+        var up = highs[i] - highs[i - 1];
+        var dn = lows[i - 1] - lows[i];
+        plusDM.push((up > dn && up > 0) ? up : 0);
+        minusDM.push((dn > up && dn > 0) ? dn : 0);
+        tr.push(Math.max(highs[i] - lows[i], Math.abs(highs[i] - closes[i - 1]), Math.abs(lows[i] - closes[i - 1])));
+      }
+      var dxList = [];
+      for (var j = period; j < tr.length; j++) {
+        var sumTR = 0, sumP = 0, sumM = 0;
+        for (var k = j - period; k < j; k++) { sumTR += tr[k]; sumP += plusDM[k]; sumM += minusDM[k]; }
+        if (sumTR === 0) continue;
+        var pDI = (sumP / sumTR) * 100, mDI = (sumM / sumTR) * 100;
+        var denom = pDI + mDI;
+        if (denom > 0) dxList.push((Math.abs(pDI - mDI) / denom) * 100);
+      }
+      if (!dxList.length) return 24;
+      var recent = dxList.slice(-period);
+      return recent.reduce(function(a, b) { return a + b; }, 0) / recent.length;
     }
     function calcVWAP(highs, lows, closes, volumes) {
       var cumPV = 0, cumVol = 0, vwapArr = [], startIdx = Math.max(0, closes.length - 30);
@@ -561,8 +599,10 @@ const HTML_CONTENT = `<!DOCTYPE html>
       ctx.fillText(minVal.toFixed(0), w - 44, h - 6);
     }
 
-    // CALLED BY REACT NATIVE WITH LIVE DATA
     window.onNativeMarketData = function(payload) {
+      lastRawPayload = payload || { isLive: false };
+      if (payload && payload.isLive) { try { localStorage.setItem('aura_last_payload', JSON.stringify(payload)); } catch (e) {} }
+
       var symParts = document.getElementById('symbolSelect').value.split('|');
       var displayName = symParts[1], lotSize = parseInt(symParts[2]) || 65;
       var basePrice = parseFloat(symParts[3]) || 25768.80, strikeStep = parseInt(symParts[4]) || 50;
@@ -585,86 +625,129 @@ const HTML_CONTENT = `<!DOCTYPE html>
       var ema9Arr = calcEMA(closes, 9), ema21Arr = calcEMA(closes, 21);
       var ema9 = ema9Arr[ema9Arr.length - 1], ema21 = ema21Arr[ema21Arr.length - 1];
       var rsi = calcRSI(closes, 14), atr = calcATR(highs, lows, closes, 14);
+      var adx = calcADX(highs, lows, closes, 14);
       var vwapArr = calcVWAP(highs, lows, closes, volumes), vwap = vwapArr[vwapArr.length - 1];
       var stObj = calcSuperTrend(highs, lows, closes, 10, 3);
       var stVal = stObj.values[stObj.values.length - 1], stDir = stObj.directions[stObj.directions.length - 1];
       var pivots = calcPivotPoints(highs, lows, closes);
 
-      var manualPcr = parseFloat(document.getElementById('manualPcrInput').value);
-      var pcrVal = (!isNaN(manualPcr) && manualPcr > 0) ? manualPcr : (payload.livePcr || (lastPrice > vwap && stDir === 1 ? 1.18 : (lastPrice < vwap && stDir === -1 ? 0.78 : 0.98)));
+      // 15m Higher Timeframe Confirmation
+      var mtfDir = stDir;
+      if (payload.mtfCloses && payload.mtfCloses.length > 15) {
+        var mtfE9 = calcEMA(payload.mtfCloses, 9).pop();
+        var mtfE21 = calcEMA(payload.mtfCloses, 21).pop();
+        var mtfLast = payload.mtfCloses[payload.mtfCloses.length - 1];
+        mtfDir = (mtfLast >= mtfE21 && mtfE9 >= mtfE21) ? 1 : -1;
+      }
 
-      latestMarketData = { price: lastPrice, ema9: ema9, ema21: ema21, vwap: vwap, stVal: stVal, stDir: stDir, pcr: pcrVal, pp: pivots.pp, r1: pivots.r1, r2: pivots.r2, s1: pivots.s1, s2: pivots.s2, rsi: rsi, atr: atr };
+      // India VIX Data
+      var vixVal = (payload.vix && payload.vix > 5) ? payload.vix : 14.2;
+      var vixChg = (typeof payload.vixChg === 'number') ? payload.vixChg : 0;
+
+      var manualPcr = parseFloat(document.getElementById('manualPcrInput').value);
+      var pcrVal = (!isNaN(manualPcr) && manualPcr > 0) ? manualPcr : (lastPrice > vwap && stDir === 1 ? 1.18 : (lastPrice < vwap && stDir === -1 ? 0.78 : 0.98));
+
+      latestMarketData = {
+        price: lastPrice, ema9: ema9, ema21: ema21, vwap: vwap,
+        stVal: stVal, stDir: stDir, pcr: pcrVal, pp: pivots.pp, r1: pivots.r1, r2: pivots.r2, s1: pivots.s1, s2: pivots.s2,
+        rsi: rsi, atr: atr, adx: adx, mtfDir: mtfDir, vix: vixVal, vixChg: vixChg
+      };
 
       var nowTime = new Date().toLocaleTimeString('mr-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
       var chg = lastPrice - prevClose, chgPct = ((chg / prevClose) * 100).toFixed(2);
 
       document.getElementById('resName').innerText = displayName;
-      document.getElementById('resTime').innerText = (isLive ? '🟢 लाईव्ह NSE डेटा' : '🟡 ऑफलाईन') + ' • अपडेट: ' + nowTime;
+      document.getElementById('resTime').innerText = (isLive ? '🟢 लाईव्ह NSE डेटा' : '🟡 कॅश/ऑफलाईन') + ' • अपडेट: ' + nowTime;
       document.getElementById('resPrice').innerText = '₹' + lastPrice.toFixed(2);
       var chgEl = document.getElementById('resChange');
       chgEl.innerText = (chg >= 0 ? '+' : '') + chg.toFixed(2) + ' (' + chgPct + '%)';
       chgEl.style.color = chg >= 0 ? '#34d399' : '#f87171';
 
+      // INTEGRATED 100-POINT CONFLUENCE ENGINE (15m MTF + VWAP + SuperTrend + ADX + PCR + EMA + RSI)
       var bullScore = 0, bearScore = 0;
-      if (lastPrice > vwap) bullScore += 25; else bearScore += 25;
-      if (stDir === 1) bullScore += 30; else bearScore += 30;
-      if (pcrVal >= 1.10) bullScore += 20; else if (pcrVal <= 0.85) bearScore += 20;
-      if (ema9 > ema21) bullScore += 15; else bearScore += 15;
+      if (mtfDir === 1) bullScore += 20; else bearScore += 20;
+      if (lastPrice > vwap) bullScore += 20; else bearScore += 20;
+      if (stDir === 1) bullScore += 25; else bearScore += 25;
+      if (pcrVal >= 1.10) bullScore += 15; else if (pcrVal <= 0.85) bearScore += 15;
+      if (ema9 > ema21) bullScore += 10; else bearScore += 10;
       if (rsi > 52 && rsi < 75) bullScore += 10; else if (rsi < 48 && rsi > 25) bearScore += 10;
 
+      // ADX & MTF Trap Guard
+      var isSidewaysTrap = adx < 20;
+      var isMtfConflict = (bullScore >= 65 && mtfDir === -1) || (bearScore >= 65 && mtfDir === 1);
+
       var atmStrike = Math.round(lastPrice / strikeStep) * strikeStep;
+      document.getElementById('optStrike').value = atmStrike;
+
       var userCap = parseFloat(document.getElementById('userCapitalInput').value) || 5000;
       var estPrem = Math.max(70, Math.round(lastPrice * 0.0055));
       var safeLots = Math.max(1, Math.floor((userCap * 0.8) / (estPrem * lotSize)));
 
       var banner = document.getElementById('signalBanner'), title = document.getElementById('signalTitle'), sub = document.getElementById('signalSub');
+      var badgeEl = document.getElementById('trapOrPakkaBadge');
       var sl, t1, t2, expText = '';
 
-      document.getElementById('optStrike').value = atmStrike;
-      var badgeEl = document.getElementById('trapOrPakkaBadge');
-      if (bullScore >= 65) {
-        badgeEl.innerText = bullScore >= 80 ? "✅ पक्का सिग्नल (STRONG ENTRY)" : "🟢 सुरक्षित सिग्नल (SL सह ENTRY)";
-        badgeEl.style.background = "#064e3b"; badgeEl.style.color = "#34d399"; badgeEl.style.borderColor = "#10b981";
+      if (bullScore >= 70 && !isSidewaysTrap && !isMtfConflict) {
+        badgeEl.innerText = bullScore >= 85 ? '✅ पक्का सिग्नल (15m + 5m + ADX)' : '🟢 सुरक्षित तेजी (SL सह ENTRY)';
+        badgeEl.style.background = '#064e3b'; badgeEl.style.color = '#34d399'; badgeEl.style.borderColor = '#10b981';
         banner.className = 'signal-box sig-buy';
         title.innerText = '🚀 संस्थात्मक तेजी (STRONG BUY / CE)';
-        sub.innerText = 'Confluence अचूकता: ' + bullScore + '% | VWAP वर + SuperTrend BUY';
+        sub.innerText = 'Confluence अचूकता: ' + bullScore + '% | 15m तेजी + ADX ' + adx.toFixed(0);
         document.getElementById('recStrikeText').innerText = displayName + ' ' + atmStrike + ' CE (खरेदी)';
         document.getElementById('recLotText').innerText = 'शिफारस लॉट: ' + safeLots + ' लॉट';
         document.getElementById('recMaxPainText').innerText = 'Max Pain: ' + Math.round(pivots.pp / strikeStep) * strikeStep;
         sl = Math.max(Math.min(stVal, lastPrice - atr * 1.2), lastPrice - atr * 2.2);
         t1 = (pivots.r1 > lastPrice + atr * 0.8) ? pivots.r1 : (lastPrice + atr * 1.8);
         t2 = (pivots.r2 > t1 + atr * 0.8) ? pivots.r2 : (lastPrice + atr * 3.0);
-        expText = '<b>१. सर्व इंडिकेटर्स तेजीत (' + bullScore + '%):</b> किंमत VWAP (₹' + vwap.toFixed(1) + ') च्या वर आणि SuperTrend (₹' + stVal.toFixed(1) + ') हिरवा आहे.<br><b>२. ट्रेड नियोजन:</b> <b>' + atmStrike + ' CE</b> मध्ये संधी शोधा. टार्गेट १: <b>₹' + t1.toFixed(0) + '</b>, स्टॉप लॉस: <b>₹' + sl.toFixed(0) + '</b>.';
-      } else if (bearScore >= 65) {
-        badgeEl.innerText = bearScore >= 80 ? "✅ पक्का सिग्नल (STRONG ENTRY)" : "🟢 सुरक्षित सिग्नल (SL सह ENTRY)";
-        badgeEl.style.background = "#7f1d1d"; badgeEl.style.color = "#fca5a5"; badgeEl.style.borderColor = "#ef4444";
+        expText = '<b>१. सर्व फिल्टर्स एकमताने तेजीत (' + bullScore + '%):</b> 15m मुख्य ट्रेंड तेजीत असून 5m वर किंमत VWAP (₹' + vwap.toFixed(1) + ') आणि SuperTrend (₹' + stVal.toFixed(1) + ') च्या वर आहे.<br>' +
+                  '<b>२. मोमेंटम व VIX:</b> ADX <b>' + adx.toFixed(1) + '</b> मजबूत आहे आणि India VIX <b>' + vixVal.toFixed(2) + '</b> आहे.<br>' +
+                  '<b>३. ट्रेड नियोजन:</b> <b>' + atmStrike + ' CE</b> खरेदी करा. टार्गेट १: <b>₹' + t1.toFixed(0) + '</b>, स्टॉप लॉस: <b>₹' + sl.toFixed(0) + '</b>.';
+      } else if (bearScore >= 70 && !isSidewaysTrap && !isMtfConflict) {
+        badgeEl.innerText = bearScore >= 85 ? '✅ पक्का सिग्नल (15m + 5m + ADX)' : '🟢 सुरक्षित मंदी (SL सह ENTRY)';
+        badgeEl.style.background = '#7f1d1d'; badgeEl.style.color = '#fca5a5'; badgeEl.style.borderColor = '#ef4444';
         banner.className = 'signal-box sig-sell';
         title.innerText = '🔻 संस्थात्मक मंदी (STRONG SELL / PE)';
-        sub.innerText = 'Confluence अचूकता: ' + bearScore + '% | VWAP खाली + SuperTrend SELL';
+        sub.innerText = 'Confluence अचूकता: ' + bearScore + '% | 15m मंदी + ADX ' + adx.toFixed(0);
         document.getElementById('recStrikeText').innerText = displayName + ' ' + atmStrike + ' PE (खरेदी)';
         document.getElementById('recLotText').innerText = 'शिफारस लॉट: ' + safeLots + ' लॉट';
         document.getElementById('recMaxPainText').innerText = 'Max Pain: ' + Math.round(pivots.pp / strikeStep) * strikeStep;
         sl = Math.min(Math.max(stVal, lastPrice + atr * 1.2), lastPrice + atr * 2.2);
         t1 = (pivots.s1 < lastPrice - atr * 0.8) ? pivots.s1 : (lastPrice - atr * 1.8);
         t2 = (pivots.s2 < t1 - atr * 0.8) ? pivots.s2 : (lastPrice - atr * 3.0);
-        expText = '<b>१. सर्व इंडिकेटर्स मंदीत (' + bearScore + '%):</b> किंमत VWAP (₹' + vwap.toFixed(1) + ') च्या खाली घसरली असून SuperTrend (₹' + stVal.toFixed(1) + ') लाल (SELL) आहे.<br><b>२. ट्रेड नियोजन:</b> <b>' + atmStrike + ' PE</b> मध्ये संधी शोधा. टार्गेट १: <b>₹' + t1.toFixed(0) + '</b>, स्टॉप लॉस: <b>₹' + sl.toFixed(0) + '</b>.';
+        expText = '<b>१. सर्व फिल्टर्स एकमताने मंदीत (' + bearScore + '%):</b> 15m मुख्य ट्रेंड मंदीत असून किंमत VWAP (₹' + vwap.toFixed(1) + ') आणि SuperTrend (₹' + stVal.toFixed(1) + ') च्या खाली घसरली आहे.<br>' +
+                  '<b>२. मोमेंटम व VIX:</b> ADX <b>' + adx.toFixed(1) + '</b> मजबूत आहे आणि India VIX <b>' + vixVal.toFixed(2) + '</b> आहे.<br>' +
+                  '<b>३. ट्रेड नियोजन:</b> <b>' + atmStrike + ' PE</b> खरेदी करा. टार्गेट १: <b>₹' + t1.toFixed(0) + '</b>, स्टॉप लॉस: <b>₹' + sl.toFixed(0) + '</b>.';
       } else {
-        badgeEl.innerText = "🚨 TRAP झोन / सापळा (ट्रेड टाळा)";
-        badgeEl.style.background = "#78350f"; badgeEl.style.color = "#fde047"; badgeEl.style.borderColor = "#f59e0b";
+        var trapReason = isSidewaysTrap ? 'ADX ' + adx.toFixed(0) + ' कमी (साईडवेज)' : (isMtfConflict ? '15m व 5m ट्रेंड विरुद्ध' : 'VWAP व ST सापळा');
+        badgeEl.innerText = '🚨 TRAP झोन / सापळा (' + trapReason + ')';
+        badgeEl.style.background = '#78350f'; badgeEl.style.color = '#fde047'; badgeEl.style.borderColor = '#f59e0b';
         banner.className = 'signal-box sig-wait';
-        title.innerText = '⚠️ सापळा झोन / साईडवेज (थांबा)';
-        sub.innerText = 'VWAP व SuperTrend विरुद्ध दिशेला | घाई करू नका';
-        document.getElementById('recStrikeText').innerText = 'सध्या ट्रेड टाळा (No Trade)';
+        title.innerText = '⚠️ सापळा झोन / थांबा (NO TRADE)';
+        sub.innerText = 'कारण: ' + trapReason + ' — प्रीमियम झिजण्याचा धोका';
+        document.getElementById('recStrikeText').innerText = 'सध्या ट्रेड टाळा (Wait)';
         document.getElementById('recLotText').innerText = 'रेंज: ' + pivots.s1.toFixed(0) + ' - ' + pivots.r1.toFixed(0);
         document.getElementById('recMaxPainText').innerText = 'Pivot PP: ' + pivots.pp.toFixed(0);
         sl = lastPrice - atr * 1.5; t1 = pivots.r1; t2 = pivots.s1;
-        expText = '<b>१. परस्परविरोधी संकेत:</b> किंमत VWAP (₹' + vwap.toFixed(1) + ') आणि SuperTrend (₹' + stVal.toFixed(1) + ') च्या मध्ये अडकली आहे. वर R1 (₹' + pivots.r1.toFixed(0) + ') किंवा खाली S1 (₹' + pivots.s1.toFixed(0) + ') तुटल्यावरच ट्रेड घ्या.';
+        expText = '<b>१. सापळा का आहे?:</b> ' + (isSidewaysTrap ? 'ADX 20 च्या खाली असल्यामुळे बाजारात वेग (Momentum) नाही.' : (isMtfConflict ? '5 मिनिटांवर सिग्नल दिसत असला तरी 15 मिनिटांचा मुख्य ट्रेंड विरुद्ध दिशेला आहे.' : 'VWAP आणि SuperTrend एकमेकांच्या विरुद्ध आहेत.')) + '<br>' +
+                  '<b>२. काय करावे?:</b> वर <b>R1 (₹' + pivots.r1.toFixed(0) + ')</b> किंवा खाली <b>S1 (₹' + pivots.s1.toFixed(0) + ')</b> तुटल्यावरच नवीन एन्ट्री घ्या.';
       }
 
       document.getElementById('lvlEntry').innerText = '₹' + lastPrice.toFixed(1);
       document.getElementById('lvlSL').innerText = '₹' + sl.toFixed(1);
       document.getElementById('lvlT1').innerText = '₹' + t1.toFixed(1);
       document.getElementById('lvlT2').innerText = '₹' + t2.toFixed(1);
+
+      var mtfEl = document.getElementById('indMtf');
+      mtfEl.innerText = mtfDir === 1 ? 'तेजी (BULL) ▲' : 'मंदी (BEAR) ▼';
+      mtfEl.style.color = mtfDir === 1 ? '#34d399' : '#f87171';
+
+      var adxEl = document.getElementById('indAdx');
+      adxEl.innerText = adx.toFixed(1) + (adx >= 20 ? ' (वेगवान)' : ' (मंद)');
+      adxEl.style.color = adx >= 20 ? '#34d399' : '#facc15';
+
+      var vixEl = document.getElementById('indVix');
+      vixEl.innerText = vixVal.toFixed(2) + (vixChg >= 0 ? ' ▲' : ' ▼');
+      vixEl.style.color = vixVal >= 12 ? '#38bdf8' : '#facc15';
 
       var vwapEl = document.getElementById('indVwap');
       vwapEl.innerText = '₹' + vwap.toFixed(0) + (lastPrice >= vwap ? ' ▲' : ' ▼');
@@ -691,9 +774,7 @@ const HTML_CONTENT = `<!DOCTYPE html>
       document.getElementById('marathiExplanation').innerHTML = expText;
       drawCustomChart(closes, vwapArr, stObj, ema21Arr, pivots);
 
-      document.getElementById('loaderBox').style.display = 'none';
-      document.getElementById('resultSection').style.display = 'block';
-      if (document.getElementById('secOption').style.display === 'block' && document.getElementById('optResultBox').style.display === 'block') {
+      if (document.getElementById('secOption').style.display === 'block') {
         analyzeOptionTrade();
       }
     };
@@ -706,8 +787,8 @@ const HTML_CONTENT = `<!DOCTYPE html>
       var lotSize = parseInt(document.getElementById('optLotSize').value) || 65;
       var totalQty = lots * lotSize, totalCap = prem * totalQty;
 
-      var isBullish = (latestMarketData.price > latestMarketData.vwap) && (latestMarketData.stDir === 1);
-      var isBearish = (latestMarketData.price < latestMarketData.vwap) && (latestMarketData.stDir === -1);
+      var isBullish = (latestMarketData.price > latestMarketData.vwap) && (latestMarketData.stDir === 1) && (latestMarketData.mtfDir === 1);
+      var isBearish = (latestMarketData.price < latestMarketData.vwap) && (latestMarketData.stDir === -1) && (latestMarketData.mtfDir === -1);
       var isAligned = (currentOptAction === 'BUY')
         ? ((currentOptType === 'CE' && isBullish) || (currentOptType === 'PE' && isBearish))
         : ((currentOptType === 'PE' && isBullish) || (currentOptType === 'CE' && isBearish));
@@ -724,14 +805,14 @@ const HTML_CONTENT = `<!DOCTYPE html>
       }
 
       var vBanner = document.getElementById('optVerdictBanner');
-      if (isAligned) {
+      if (isAligned && latestMarketData.adx >= 20) {
         vBanner.className = 'signal-box sig-buy';
-        document.getElementById('optVerdictTitle').innerText = '✅ पोझिशन सुरक्षित (VWAP + ST सोबत)';
-        document.getElementById('optVerdictSub').innerText = idxName + ' ' + strike + ' ' + currentOptType + ' ट्रेंडनुसार आहे';
+        document.getElementById('optVerdictTitle').innerText = '✅ पोझिशन सुरक्षित (15m + VWAP + ST + ADX)';
+        document.getElementById('optVerdictSub').innerText = idxName + ' ' + strike + ' ' + currentOptType + ' सर्व फिल्टर्सनुसार परफेक्ट';
       } else {
         vBanner.className = 'signal-box sig-sell';
-        document.getElementById('optVerdictTitle').innerText = '⚠️ सावधान! ट्रेंड विरुद्ध पोझिशन';
-        document.getElementById('optVerdictSub').innerText = 'VWAP व SuperTrend विरुद्ध दिशेला आहेत — कडक SL पाळा';
+        document.getElementById('optVerdictTitle').innerText = '⚠️ सावधान! ट्रेंड किंवा ADX कमजोर';
+        document.getElementById('optVerdictSub').innerText = '15m ट्रेंड, VWAP किंवा ADX विरुद्ध आहे — कडक SL पाळा';
       }
 
       document.getElementById('optCapital').innerText = '₹' + totalCap.toFixed(0);
@@ -742,8 +823,9 @@ const HTML_CONTENT = `<!DOCTYPE html>
       document.getElementById('optT1Profit').innerText = 'नफा: +₹' + t1Profit.toFixed(0);
       document.getElementById('optT2Price').innerText = '₹' + t2Price.toFixed(2);
       document.getElementById('optT2Profit').innerText = 'नफा: +₹' + t2Profit.toFixed(0);
-      document.getElementById('optMarathiGuide').innerHTML = '<b>स्पॉट भाव:</b> ₹' + latestMarketData.price.toFixed(1) + ' | <b>VWAP:</b> ₹' + latestMarketData.vwap.toFixed(1) + '<br>कमाल तोटा <b>₹' + maxLoss.toFixed(0) + '</b> (SL ₹' + slPrice.toFixed(2) + ') ब्रोकर अ‍ॅपमध्ये नक्की लावा.';
-      document.getElementById('optResultBox').style.display = 'block';
+      document.getElementById('optMarathiGuide').innerHTML =
+        '<b>१. लाईव्ह स्थिती:</b> स्पॉट ₹' + latestMarketData.price.toFixed(1) + ' | VWAP ₹' + latestMarketData.vwap.toFixed(1) + ' | ADX ' + latestMarketData.adx.toFixed(1) + ' | VIX ' + latestMarketData.vix.toFixed(2) + '.<br>' +
+        '<b>२. Trailing SL नियम:</b> टार्गेट १ (<b>₹' + t1Price.toFixed(1) + '</b>) आल्यावर ५०% प्रॉफिट बुक करा आणि उरलेल्या लॉटचा SL खरेदी किमतीवर (<b>₹' + prem.toFixed(1) + '</b>) आणा.';
     }
 
     function getJournal() { try { return JSON.parse(localStorage.getItem('aura_journal') || '[]'); } catch (e) { return []; } }
@@ -770,7 +852,14 @@ const HTML_CONTENT = `<!DOCTYPE html>
       document.getElementById('jWinRate').innerText = (list.length ? Math.round((wins / list.length) * 100) : 0) + '% (' + wins + '/' + list.length + ')';
     }
 
-    window.onload = function() { window.onNativeMarketData({ isLive: false }); requestNativeFetch(true); };
+    window.onload = function() {
+      try {
+        var cached = localStorage.getItem('aura_last_payload');
+        if (cached) { window.onNativeMarketData(JSON.parse(cached)); }
+        else { window.onNativeMarketData({ isLive: false }); }
+      } catch (e) { window.onNativeMarketData({ isLive: false }); }
+      requestNativeFetch();
+    };
   </script>
 </body>
 </html>`;
@@ -778,74 +867,74 @@ const HTML_CONTENT = `<!DOCTYPE html>
 export default function App() {
   const webviewRef = useRef(null);
 
-  const fetchNativeMarketData = async (yahooSym, interval, range) => {
+  const fetchChartSeries = async (sym, interval, range) => {
     const ts = Date.now();
-    const urls = [
-      `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=${interval}&range=${range}&_=${ts}`,
-      `https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=${interval}&range=${range}&_=${ts}`,
-    ];
-
-    for (let u of urls) {
+    const fetchOne = async (u) => {
+      const controller = new AbortController();
+      const id = setTimeout(() => controller.abort(), 3200);
       try {
         const res = await fetch(u, {
+          signal: controller.signal,
           headers: {
-            'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
+            'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36',
             'Accept': 'application/json',
           },
         });
-        if (res.ok) {
-          const data = await res.json();
-          const result = data?.chart?.result?.[0];
-          if (result && result.indicators?.quote?.[0]) {
-            const q = result.indicators.quote[0];
-            const closes = [], highs = [], lows = [], volumes = [];
-            for (let i = 0; i < q.close.length; i++) {
-              if (q.close[i] !== null && q.high[i] !== null && q.low[i] !== null) {
-                closes.push(q.close[i]);
-                highs.push(q.high[i]);
-                lows.push(q.low[i]);
-                volumes.push(q.volume?.[i] || 0);
-              }
-            }
-            if (closes.length > 5) {
-              return {
-                isLive: true,
-                closes,
-                highs,
-                lows,
-                volumes,
-                prevClose: result.meta.chartPreviousClose || closes[0],
-              };
-            }
+        clearTimeout(id);
+        if (!res.ok) throw new Error('bad');
+        const data = await res.json();
+        const result = data?.chart?.result?.[0];
+        const q = result?.indicators?.quote?.[0];
+        if (!q) throw new Error('empty');
+        const closes = [], highs = [], lows = [], volumes = [];
+        for (let i = 0; i < q.close.length; i++) {
+          if (q.close[i] !== null && q.high[i] !== null && q.low[i] !== null) {
+            closes.push(q.close[i]); highs.push(q.high[i]); lows.push(q.low[i]); volumes.push(q.volume?.[i] || 0);
           }
         }
-      } catch (e) {}
-    }
-
-    // Fallback: Google Finance Live Scrape via Native Fetch
-    try {
-      const gMap = { '^NSEI': 'NIFTY_50:INDEXNSE', '^NSEBANK': 'NIFTY_BANK:INDEXNSE', '^CNXFIN': 'NIFTY_FIN_SERVICE:INDEXNSE', '^BSESN': 'SENSEX:INDEXBOM' };
-      const gSym = gMap[yahooSym] || `${yahooSym.replace('.NS', '')}:NSE`;
-      const gRes = await fetch(`https://www.google.com/finance/quote/${gSym}?_=${ts}`, {
-        headers: { 'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36' },
-      });
-      if (gRes.ok) {
-        const html = await gRes.text();
-        const m = html.match(/data-last-price="([0-9.]+)"/);
-        const pc = html.match(/data-previous-close="([0-9.]+)"/);
-        if (m && parseFloat(m[1]) > 10) {
-          const lp = parseFloat(m[1]);
-          const prev = pc ? parseFloat(pc[1]) : lp;
-          const closes = [], highs = [], lows = [], volumes = [];
-          for (let i = 0; i < 35; i++) {
-            const c = prev + ((lp - prev) * (i / 34));
-            closes.push(c); highs.push(c + 12); lows.push(c - 12); volumes.push(15000);
-          }
-          closes[closes.length - 1] = lp;
-          return { isLive: true, closes, highs, lows, volumes, prevClose: prev };
-        }
+        if (closes.length <= 5) throw new Error('short');
+        return { closes, highs, lows, volumes, prevClose: result.meta.chartPreviousClose || closes[0] };
+      } catch (e) {
+        clearTimeout(id);
+        throw e;
       }
-    } catch (e) {}
+    };
+
+    try {
+      return await Promise.any([
+        fetchOne(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=${interval}&range=${range}&_=${ts}`),
+        fetchOne(`https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=${interval}&range=${range}&_=${ts}`),
+      ]);
+    } catch (e) {
+      return null;
+    }
+  };
+
+  const fetchNativeMarketData = async (yahooSym, interval, range) => {
+    const [primary, mtf15, vixData] = await Promise.all([
+      fetchChartSeries(yahooSym, interval, range),
+      interval === '15m' ? Promise.resolve(null) : fetchChartSeries(yahooSym, '15m', '5d'),
+      fetchChartSeries('^INDIAVIX', '15m', '5d'),
+    ]);
+
+    if (primary) {
+      const mtfCloses = mtf15 ? mtf15.closes : primary.closes;
+      const vix = vixData && vixData.closes.length ? vixData.closes[vixData.closes.length - 1] : 14.2;
+      const vixPrev = vixData ? vixData.prevClose : vix;
+      const vixChg = vixPrev ? ((vix - vixPrev) / vixPrev) * 100 : 0;
+
+      return {
+        isLive: true,
+        closes: primary.closes,
+        highs: primary.highs,
+        lows: primary.lows,
+        volumes: primary.volumes,
+        prevClose: primary.prevClose,
+        mtfCloses,
+        vix,
+        vixChg,
+      };
+    }
 
     return { isLive: false };
   };
@@ -872,7 +961,7 @@ export default function App() {
         onMessage={handleMessage}
         javaScriptEnabled={true}
         domStorageEnabled={true}
-        startInLoadingState={true}
+        startInLoadingState={false}
         style={styles.webview}
       />
     </SafeAreaView>
