@@ -163,6 +163,7 @@ const HTML_CONTENT = `<!DOCTYPE html>
       </div>
 
       <div class="signal-box sig-buy" id="signalBanner">
+        <div id="trapOrPakkaBadge" style="display:inline-block; padding:4px 12px; border-radius:20px; font-size:11.5px; font-weight:900; margin-bottom:6px; background:#064e3b; color:#34d399; border:1px solid #10b981;">✅ पक्का सिग्नल (ENTRY घ्या)</div>
         <div class="sig-title" id="signalTitle">🚀 संस्थात्मक तेजी</div>
         <div class="sig-conf" id="signalSub">Confluence स्कोर</div>
       </div>
@@ -277,32 +278,32 @@ const HTML_CONTENT = `<!DOCTYPE html>
       </select>
       <label>२. ऑप्शन प्रकार (CE की PE?)</label>
       <div class="toggle-row">
-        <div class="t-btn act-green" id="btnOptCE" onclick="setOptType('CE')">📈 CE (Call)</div>
-        <div class="t-btn" id="btnOptPE" onclick="setOptType('PE')">📉 PE (Put)</div>
+        <div class="t-btn act-green" id="btnOptCE" onclick="setOptType('CE'); analyzeOptionTrade();">📈 CE (Call)</div>
+        <div class="t-btn" id="btnOptPE" onclick="setOptType('PE'); analyzeOptionTrade();">📉 PE (Put)</div>
       </div>
       <label>३. पोझिशन प्रकार (Buy की Sell?)</label>
       <div class="toggle-row">
-        <div class="t-btn act-blue" id="btnActionBuy" onclick="setOptAction('BUY')">🛒 BUY (खरेदी)</div>
-        <div class="t-btn" id="btnActionSell" onclick="setOptAction('SELL')">🏷️ SELL (विक्री)</div>
+        <div class="t-btn act-blue" id="btnActionBuy" onclick="setOptAction('BUY'); analyzeOptionTrade();">🛒 BUY (खरेदी)</div>
+        <div class="t-btn" id="btnActionSell" onclick="setOptAction('SELL'); analyzeOptionTrade();">🏷️ SELL (विक्री)</div>
       </div>
       <div class="row">
         <div>
           <label>४. स्ट्राईक प्राईस</label>
-          <input type="number" id="optStrike" value="25750">
+          <input type="number" id="optStrike" value="25750" oninput="analyzeOptionTrade()">
         </div>
         <div>
           <label>५. प्रीमियम किंमत (₹)</label>
-          <input type="number" id="optPremium" value="140.00" step="0.05">
+          <input type="number" id="optPremium" value="140.00" step="0.05" oninput="analyzeOptionTrade()">
         </div>
       </div>
       <div class="row">
         <div>
           <label>६. किती लॉट (Lots)?</label>
-          <input type="number" id="optLots" value="1" min="1">
+          <input type="number" id="optLots" value="1" min="1" oninput="analyzeOptionTrade()">
         </div>
         <div>
           <label>७. एका लॉटमधील Qty</label>
-          <input type="number" id="optLotSize" value="65">
+          <input type="number" id="optLotSize" value="65" oninput="analyzeOptionTrade()">
         </div>
       </div>
       <button class="btn-analyze" onclick="analyzeOptionTrade()">🛡️ ट्रेड आणि रिस्क तपासा</button>
@@ -434,7 +435,7 @@ const HTML_CONTENT = `<!DOCTYPE html>
       document.getElementById('tabOptionBtn').classList.toggle('active', tab === 'option');
       document.getElementById('tabJournalBtn').classList.toggle('active', tab === 'journal');
       if (tab === 'journal') renderJournal();
-      if (tab === 'option' && document.getElementById('optResultBox').style.display === 'block') analyzeOptionTrade();
+      if (tab === 'option') analyzeOptionTrade();
     }
 
     function setOptType(type) {
@@ -619,7 +620,11 @@ const HTML_CONTENT = `<!DOCTYPE html>
       var banner = document.getElementById('signalBanner'), title = document.getElementById('signalTitle'), sub = document.getElementById('signalSub');
       var sl, t1, t2, expText = '';
 
+      document.getElementById('optStrike').value = atmStrike;
+      var badgeEl = document.getElementById('trapOrPakkaBadge');
       if (bullScore >= 65) {
+        badgeEl.innerText = bullScore >= 80 ? "✅ पक्का सिग्नल (STRONG ENTRY)" : "🟢 सुरक्षित सिग्नल (SL सह ENTRY)";
+        badgeEl.style.background = "#064e3b"; badgeEl.style.color = "#34d399"; badgeEl.style.borderColor = "#10b981";
         banner.className = 'signal-box sig-buy';
         title.innerText = '🚀 संस्थात्मक तेजी (STRONG BUY / CE)';
         sub.innerText = 'Confluence अचूकता: ' + bullScore + '% | VWAP वर + SuperTrend BUY';
@@ -631,6 +636,8 @@ const HTML_CONTENT = `<!DOCTYPE html>
         t2 = (pivots.r2 > t1 + atr * 0.8) ? pivots.r2 : (lastPrice + atr * 3.0);
         expText = '<b>१. सर्व इंडिकेटर्स तेजीत (' + bullScore + '%):</b> किंमत VWAP (₹' + vwap.toFixed(1) + ') च्या वर आणि SuperTrend (₹' + stVal.toFixed(1) + ') हिरवा आहे.<br><b>२. ट्रेड नियोजन:</b> <b>' + atmStrike + ' CE</b> मध्ये संधी शोधा. टार्गेट १: <b>₹' + t1.toFixed(0) + '</b>, स्टॉप लॉस: <b>₹' + sl.toFixed(0) + '</b>.';
       } else if (bearScore >= 65) {
+        badgeEl.innerText = bearScore >= 80 ? "✅ पक्का सिग्नल (STRONG ENTRY)" : "🟢 सुरक्षित सिग्नल (SL सह ENTRY)";
+        badgeEl.style.background = "#7f1d1d"; badgeEl.style.color = "#fca5a5"; badgeEl.style.borderColor = "#ef4444";
         banner.className = 'signal-box sig-sell';
         title.innerText = '🔻 संस्थात्मक मंदी (STRONG SELL / PE)';
         sub.innerText = 'Confluence अचूकता: ' + bearScore + '% | VWAP खाली + SuperTrend SELL';
@@ -642,6 +649,8 @@ const HTML_CONTENT = `<!DOCTYPE html>
         t2 = (pivots.s2 < t1 - atr * 0.8) ? pivots.s2 : (lastPrice - atr * 3.0);
         expText = '<b>१. सर्व इंडिकेटर्स मंदीत (' + bearScore + '%):</b> किंमत VWAP (₹' + vwap.toFixed(1) + ') च्या खाली घसरली असून SuperTrend (₹' + stVal.toFixed(1) + ') लाल (SELL) आहे.<br><b>२. ट्रेड नियोजन:</b> <b>' + atmStrike + ' PE</b> मध्ये संधी शोधा. टार्गेट १: <b>₹' + t1.toFixed(0) + '</b>, स्टॉप लॉस: <b>₹' + sl.toFixed(0) + '</b>.';
       } else {
+        badgeEl.innerText = "🚨 TRAP झोन / सापळा (ट्रेड टाळा)";
+        badgeEl.style.background = "#78350f"; badgeEl.style.color = "#fde047"; badgeEl.style.borderColor = "#f59e0b";
         banner.className = 'signal-box sig-wait';
         title.innerText = '⚠️ सापळा झोन / साईडवेज (थांबा)';
         sub.innerText = 'VWAP व SuperTrend विरुद्ध दिशेला | घाई करू नका';
@@ -761,7 +770,7 @@ const HTML_CONTENT = `<!DOCTYPE html>
       document.getElementById('jWinRate').innerText = (list.length ? Math.round((wins / list.length) * 100) : 0) + '% (' + wins + '/' + list.length + ')';
     }
 
-    window.onload = function() { requestNativeFetch(false); };
+    window.onload = function() { window.onNativeMarketData({ isLive: false }); requestNativeFetch(true); };
   </script>
 </body>
 </html>`;
