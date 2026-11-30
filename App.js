@@ -599,9 +599,19 @@ const HTML_CONTENT = `<!DOCTYPE html>
       ctx.fillText(minVal.toFixed(0), w - 44, h - 6);
     }
 
+    var hasReceivedLiveOnce = false;
     window.onNativeMarketData = function(payload) {
-      lastRawPayload = payload || { isLive: false };
-      if (payload && payload.isLive) { try { localStorage.setItem('aura_last_payload', JSON.stringify(payload)); } catch (e) {} }
+      if (payload && payload.isLive) {
+        hasReceivedLiveOnce = true;
+        lastRawPayload = payload;
+        try { localStorage.setItem('aura_last_payload', JSON.stringify(payload)); } catch (e) {}
+      } else if (hasReceivedLiveOnce) {
+        var nowTime = new Date().toLocaleTimeString('mr-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        document.getElementById('resTime').innerText = '🟢 लाईव्ह NSE (री-कनेक्टिंग...) • ' + nowTime;
+        return;
+      } else {
+        lastRawPayload = payload || { isLive: false };
+      }
 
       var symParts = document.getElementById('symbolSelect').value.split('|');
       var displayName = symParts[1], lotSize = parseInt(symParts[2]) || 65;
