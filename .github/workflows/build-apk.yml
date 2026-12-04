@@ -31,6 +31,7 @@ jobs:
 
       - name: Build Release APK
         run: |
+          sed -i 's/gradle-[0-9.]*-bin.zip/gradle-8.10.2-bin.zip/g' android/gradle/wrapper/gradle-wrapper.properties
           cd android
           chmod +x gradlew
           ./gradlew assembleRelease
