@@ -1097,7 +1097,7 @@ function MainTradingApp() {
   );
 }
 
-const secStyles = StyleSheet.create({
+const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#070b14',
