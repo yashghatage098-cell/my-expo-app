@@ -1,16 +1,21 @@
 {
   "expo": {
-    "name": "AURA Market AI",
+    "name": "YASH ANALYZER Pro",
     "slug": "aura-market-ai-96",
     "version": "1.0.0",
     "orientation": "portrait",
     "android": {
-      "package": "com.aura.marketanalyzer96"
+      "package": "com.aura.marketanalyzer96",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#020617"
+      }
     },
     "extra": {
       "eas": {
         "projectId": "8a3107fe-057c-448d-b28f-4e2c4e73cd05"
       }
-    }
+    },
+    "icon": "./assets/icon.png"
   }
 }
