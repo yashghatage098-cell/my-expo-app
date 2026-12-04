@@ -47,23 +47,23 @@ function YashSecurityGate({ children }) {
 
   if (!unlocked) {
     return (
-      <SafeAreaView style={styles.lockContainer}>
-        <View style={styles.lockCard}>
-          <Text style={styles.lockEmoji}>🔐</Text>
-          <Text style={styles.lockTitle}>YASH ANALYZER PRO</Text>
-          <Text style={styles.lockSub}>{statusMsg}</Text>
+      <SafeAreaView style={secStyles.lockContainer}>
+        <View style={secStyles.lockCard}>
+          <Text style={secStyles.lockEmoji}>🔐</Text>
+          <Text style={secStyles.lockTitle}>YASH ANALYZER PRO</Text>
+          <Text style={secStyles.lockSub}>{statusMsg}</Text>
           <TextInput
-            style={styles.lockInput}
+            style={secStyles.lockInput}
             placeholder="पासवर्ड टाका..."
             placeholderTextColor="#64748b"
             secureTextEntry
             value={passInput}
             onChangeText={setPassInput}
           />
-          <TouchableOpacity style={styles.lockBtn} onPress={handleUnlock}>
-            <Text style={styles.lockBtnText}>अनलॉक करा</Text>
+          <TouchableOpacity style={secStyles.lockBtn} onPress={handleUnlock}>
+            <Text style={secStyles.lockBtnText}>अनलॉक करा</Text>
           </TouchableOpacity>
-          <Text style={styles.devText}>Security: GitHub Cloud Kill-Switch Active</Text>
+          <Text style={secStyles.devText}>Security: GitHub Cloud Kill-Switch Active</Text>
         </View>
       </SafeAreaView>
     );
@@ -71,7 +71,7 @@ function YashSecurityGate({ children }) {
   return children;
 }
 
-const styles = StyleSheet.create({
+const secStyles = StyleSheet.create({
   lockContainer: { flex: 1, backgroundColor: '#020617', justifyContent: 'center', alignItems: 'center', padding: 24 },
   lockCard: { width: '100%', maxWidth: 340, backgroundColor: '#0f172a', borderRadius: 16, padding: 24, borderWidth: 1.5, borderColor: '#38bdf8', alignItems: 'center' },
   lockEmoji: { fontSize: 38, marginBottom: 8 },
@@ -83,8 +83,8 @@ const styles = StyleSheet.create({
   devText: { marginTop: 14, fontSize: 10, color: '#64748b' }
 });
 
-import React, { useRef } from 'react';
-import { StyleSheet, SafeAreaView, StatusBar, Platform } from 'react-native';
+const { useRef } = React;
+import { StatusBar, Platform } from 'react-native';
 import { WebView } from 'react-native-webview';
 
 const HTML_CONTENT = `<!DOCTYPE html>
@@ -1097,7 +1097,7 @@ function MainTradingApp() {
   );
 }
 
-const styles = StyleSheet.create({
+const secStyles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#070b14',
