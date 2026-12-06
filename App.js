@@ -48,6 +48,35 @@ function YashSecurityGate({ children }) {
   if (!unlocked) {
     return (
       <SafeAreaView style={secStyles.lockContainer}>
+        <View style={{ backgroundColor: '#0f172a', borderRadius: 12, padding: 12, marginBottom: 12, borderWidth: 1, borderColor: '#38bdf8' }}>
+          <Text style={{ color: '#38bdf8', fontSize: 13, fontWeight: 'bold', marginBottom: 4 }}>
+            📊 १३ वा लेयर — लाईव्ह चार्ट पॅटर्न (Live Pattern)
+          </Text>
+          <Text style={{ color: '#facc15', fontSize: 15, fontWeight: 'bold' }}>
+            {(() => {
+              const pArr = (typeof chartData !== 'undefined' && chartData && chartData.prices) ? chartData.prices : [];
+              const adxN = (typeof data !== 'undefined' && data && data.adx) ? Number(data.adx) : 15;
+              const rsiN = (typeof data !== 'undefined' && data && data.rsi) ? Number(data.rsi) : 50;
+              if (pArr.length >= 8) {
+                const last = pArr[pArr.length - 1];
+                const prev = pArr[pArr.length - 2];
+                const mid = pArr[Math.floor(pArr.length / 2)];
+                const minP = Math.min(...pArr.slice(-8));
+                const maxP = Math.max(...pArr.slice(-8));
+                if (adxN < 18) return "📦 Consolidation Box (साईडवेज रेंज - पॅटर्न प्रतीक्षा)";
+                if (last > prev && mid <= minP * 1.001 && rsiN > 52) return "🇼 W-Pattern / Double Bottom (ब्रेकआउट तेजी)";
+                if (last < prev && mid >= maxP * 0.999 && rsiN < 48) return "🇲 M-Pattern / Double Top (ब्रेकडाऊन मंदी)";
+                if (last > maxP * 0.999) return "🚀 Bullish Channel / Flag Breakout (वरचा ट्रेंड)";
+                if (last < minP * 1.001) return "🔻 Bearish Channel / Flag Breakdown (खालचा ट्रेंड)";
+              }
+              return "📐 Symmetrical Triangle / Range (ब्रेकआउटची वाट पहा)";
+            })()}
+          </Text>
+          <Text style={{ color: '#cbd5e1', fontSize: 12, marginTop: 4 }}>
+            १२ इंडिकेटर्स + चार्ट पॅटर्न दोन्ही एकाच दिशेला आल्यावरच एन्ट्री घ्या.
+          </Text>
+        </View>
+
         <View style={secStyles.lockCard}>
           <Text style={secStyles.lockEmoji}>🔐</Text>
           <Text style={secStyles.lockTitle}>YASH ANALYZER PRO</Text>
