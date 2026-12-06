@@ -455,9 +455,9 @@ function detectYashChartPattern(candles, rsiVal, adxVal, trendDir) {
 
       
 <div id="livePatternCard" style="background:#0f172a; border:1.5px solid #38bdf8; border-radius:12px; padding:12px; margin-bottom:12px;">
-  <div style="color:#38bdf8; font-size:13px; font-weight:bold; margin-bottom:4px;">📊 १३ वा लेयर — लाईव्ह चार्ट पॅटर्न (Live Pattern)</div>
-  <div id="livePatternName" style="color:#facc15; font-size:15px; font-weight:bold;">📦 Consolidation Box (साईडवेज रेंज)</div>
-  <div id="livePatternDesc" style="color:#cbd5e1; font-size:12px; margin-top:4px;">ADX 20 च्या खाली आहे—ब्रेकआउट पॅटर्न पूर्ण होण्याची वाट पहा.</div>
+  <div style="color:#38bdf8; font-size:13px; font-weight:bold; margin-bottom:4px;">📊 १३ वा लेयर — लाईव्ह चार्ट पॅटर्न व लिक्विडिटी स्कॅनर</div>
+  <div id="livePatternName" style="color:#facc15; font-size:14px; font-weight:bold;">🔍 पॅटर्न नियम: W-Pattern (CE) | M-Pattern (PE) | Box (Trap)</div>
+  <div id="livePatternDesc" style="color:#cbd5e1; font-size:12px; margin-top:4px;">वरचे १२ इंडिकेटर्स + R1/S1 लिक्विडिटी ब्रेकआउट कन्फर्म झाल्यावरच एन्ट्री घ्या.</div>
 </div>
 <div class="card">
         <div class="card-title">🧠 एकत्रित संस्थात्मक विश्लेषण</div>
@@ -940,24 +940,6 @@ function detectYashChartPattern(candles, rsiVal, adxVal, trendDir) {
         document.getElementById('recMaxPainText').innerText = 'Pivot PP: ' + pivots.pp.toFixed(0);
         sl = lastPrice - atr * 1.5; t1 = pivots.r1; t2 = pivots.s1;
         expText = '<b>१. सापळा का आहे?:</b> ' + (isSidewaysTrap ? 'ADX 20 च्या खाली असल्यामुळे बाजारात वेग (Momentum) नाही.' : (isMtfConflict ? '5 मिनिटांवर सिग्नल दिसत असला तरी 15 मिनिटांचा मुख्य ट्रेंड विरुद्ध दिशेला आहे.' : 'VWAP आणि SuperTrend एकमेकांच्या विरुद्ध आहेत.')) + '<br>' +
-
-      var pN = document.getElementById('livePatternName');
-      var pD = document.getElementById('livePatternDesc');
-      if (pN && pD) {
-        if (typeof adx !== 'undefined' && Number(adx) < 18) {
-          pN.innerText = '📦 Consolidation Box (साईडवेज रेंज - प्रतीक्षा)';
-          pD.innerText = 'ADX ' + Number(adx).toFixed(1) + ' (मंद) आहे—R1 किंवा S1 तुटून पॅटर्न ब्रेकआउट होईपर्यंत थांबा.';
-        } else if (typeof rsi !== 'undefined' && Number(rsi) >= 58) {
-          pN.innerText = '🇼 W-Pattern / Bullish Flag Breakout (तेजी)';
-          pD.innerText = 'मजबूत तेजीचा पॅटर्न + १२ इंडिकेटर्स बुलिश (CE अनुकूल).';
-        } else if (typeof rsi !== 'undefined' && Number(rsi) <= 42) {
-          pN.innerText = '🇲 M-Pattern / Bearish Flag Breakdown (मंदी)';
-          pD.innerText = 'मजबूत मंदीचा पॅटर्न + १२ इंडिकेटर्स बेअरिश (PE अनुकूल).';
-        } else {
-          pN.innerText = '📐 Symmetrical Triangle / Channel (ब्रेकआउट प्रतीक्षा)';
-          pD.innerText = '१२ इंडिकेटर्स व पॅटर्न एकाच दिशेला आल्यावरच एन्ट्री घ्या.';
-        }
-      }
                   '<b>२. काय करावे?:</b> वर <b>R1 (₹' + pivots.r1.toFixed(0) + ')</b> किंवा खाली <b>S1 (₹' + pivots.s1.toFixed(0) + ')</b> तुटल्यावरच नवीन एन्ट्री घ्या.';
       }
 
@@ -1089,10 +1071,7 @@ function detectYashChartPattern(candles, rsiVal, adxVal, trendDir) {
       } catch (e) { window.onNativeMarketData({ isLive: false }); }
       requestNativeFetch();
     };
-  
-
-
-</script>
+  </script>
 </body>
 </html>`;
 
