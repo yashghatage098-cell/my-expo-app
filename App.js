@@ -940,6 +940,24 @@ function detectYashChartPattern(candles, rsiVal, adxVal, trendDir) {
         document.getElementById('recMaxPainText').innerText = 'Pivot PP: ' + pivots.pp.toFixed(0);
         sl = lastPrice - atr * 1.5; t1 = pivots.r1; t2 = pivots.s1;
         expText = '<b>१. सापळा का आहे?:</b> ' + (isSidewaysTrap ? 'ADX 20 च्या खाली असल्यामुळे बाजारात वेग (Momentum) नाही.' : (isMtfConflict ? '5 मिनिटांवर सिग्नल दिसत असला तरी 15 मिनिटांचा मुख्य ट्रेंड विरुद्ध दिशेला आहे.' : 'VWAP आणि SuperTrend एकमेकांच्या विरुद्ध आहेत.')) + '<br>' +
+
+      var pN = document.getElementById('livePatternName');
+      var pD = document.getElementById('livePatternDesc');
+      if (pN && pD) {
+        if (typeof adx !== 'undefined' && Number(adx) < 18) {
+          pN.innerText = '📦 Consolidation Box (साईडवेज रेंज - प्रतीक्षा)';
+          pD.innerText = 'ADX ' + Number(adx).toFixed(1) + ' (मंद) आहे—R1 किंवा S1 तुटून पॅटर्न ब्रेकआउट होईपर्यंत थांबा.';
+        } else if (typeof rsi !== 'undefined' && Number(rsi) >= 58) {
+          pN.innerText = '🇼 W-Pattern / Bullish Flag Breakout (तेजी)';
+          pD.innerText = 'मजबूत तेजीचा पॅटर्न + १२ इंडिकेटर्स बुलिश (CE अनुकूल).';
+        } else if (typeof rsi !== 'undefined' && Number(rsi) <= 42) {
+          pN.innerText = '🇲 M-Pattern / Bearish Flag Breakdown (मंदी)';
+          pD.innerText = 'मजबूत मंदीचा पॅटर्न + १२ इंडिकेटर्स बेअरिश (PE अनुकूल).';
+        } else {
+          pN.innerText = '📐 Symmetrical Triangle / Channel (ब्रेकआउट प्रतीक्षा)';
+          pD.innerText = '१२ इंडिकेटर्स व पॅटर्न एकाच दिशेला आल्यावरच एन्ट्री घ्या.';
+        }
+      }
                   '<b>२. काय करावे?:</b> वर <b>R1 (₹' + pivots.r1.toFixed(0) + ')</b> किंवा खाली <b>S1 (₹' + pivots.s1.toFixed(0) + ')</b> तुटल्यावरच नवीन एन्ट्री घ्या.';
       }
 
@@ -1072,40 +1090,7 @@ function detectYashChartPattern(candles, rsiVal, adxVal, trendDir) {
       requestNativeFetch();
     };
   
-setInterval(function() {
-  try {
-    var txt = document.body ? document.body.innerText : '';
-    var nameEl = document.getElementById('livePatternName');
-    var descEl = document.getElementById('livePatternDesc');
-    if (!nameEl || !descEl) return;
-    var adxMatch = txt.match(/ADX\s*\(?14\)?[^0-9]*(\d+\.?\d*)/i);
-    var rsiMatch = txt.match(/RSI\s*\(?14\)?[^0-9]*(\d+\.?\d*)/i);
-    var adxVal = adxMatch ? parseFloat(adxMatch[1]) : 15;
-    var rsiVal = rsiMatch ? parseFloat(rsiMatch[1]) : 50;
-    var isBear = txt.indexOf('मंदी (BEAR)') !== -1 || txt.indexOf('SELL') !== -1;
-    var isBull = txt.indexOf('तेजी (BULL)') !== -1 || txt.indexOf('BUY') !== -1;
 
-    if (adxVal < 18) {
-      nameEl.innerText = '📦 Consolidation Box (साईडवेज रेंज - प्रतीक्षा)';
-      descEl.innerText = 'ADX ' + adxVal + ' (मंद) आहे—R1 किंवा S1 तुटून पॅटर्न ब्रेकआउट होईपर्यंत थांबा.';
-    } else if (isBull && rsiVal >= 58) {
-      nameEl.innerText = '🇼 W-Pattern / Bullish Flag Breakout (तेजी)';
-      descEl.innerText = 'मजबूत तेजीचा पॅटर्न + १२ इंडिकेटर्स बुलिश (CE अनुकूल).';
-    } else if (isBear && rsiVal <= 42) {
-      nameEl.innerText = '🇲 M-Pattern / Bearish Flag Breakdown (मंदी)';
-      descEl.innerText = 'मजबूत मंदीचा पॅटर्न + १२ इंडिकेटर्स बेअरिश (PE अनुकूल).';
-    } else if (isBull) {
-      nameEl.innerText = '📈 Ascending Channel / Higher Highs (वरचा कल)';
-      descEl.innerText = 'किंमत वरच्या दिशेने पॅटर्न बनवत आहे—ब्रेकआउटवर लक्ष ठेवा.';
-    } else if (isBear) {
-      nameEl.innerText = '🔻 Descending Channel / Lower Lows (खालचा कल)';
-      descEl.innerText = 'किंमत खालच्या दिशेने पॅटर्न बनवत आहे—ब्रेकडाऊनवर लक्ष ठेवा.';
-    } else {
-      nameEl.innerText = '📐 Symmetrical Triangle (ट्रँगल पॅटर्न)';
-      descEl.innerText = 'किंमत एका कोनात अरुंद होत आहे—लवकरच मोठा मूव्ह येईल.';
-    }
-  } catch (e) {}
-}, 1500);
 
 </script>
 </body>
