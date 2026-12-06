@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, SafeAreaView } from 'react-native';
+import {  View, Text, TextInput, TouchableOpacity, StyleSheet, SafeAreaView } , Vibration } from 'react-native';
 
 const LOCK_URL = "https://raw.githubusercontent.com/yashghatage098-cell/my-expo-app/main/lock.json?t=";
 const DEVICE_ID = "YASH-DEV-" + Math.random().toString(36).substring(2, 7).toUpperCase();
@@ -1120,7 +1120,7 @@ function detectYashChartPattern(candles, rsiVal, adxVal, trendDir) {
 
   window.yashTestVoice = function() {
     window.yashSpeakMarathi("यश अ‍ॅनालायझर प्रो अलर्ट सिस्टीम सक्रिय आहे.");
-    alert("🔊 मराठी व्हॉइस आणि बीप अलर्ट सक्रिय आहे! पक्का सिग्नल आल्यावर आपोआप आवाज येईल.");
+    alert("🔊 🔔 नेटीव्ह बीप साउंड + जोरदार व्हायब्रेशन सक्रिय झाले!");
   };
 
   window.yashQuickIndex = function(idxName) {
