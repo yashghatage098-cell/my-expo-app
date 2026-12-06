@@ -459,6 +459,37 @@ function detectYashChartPattern(candles, rsiVal, adxVal, trendDir) {
   <div id="livePatternName" style="color:#facc15; font-size:14px; font-weight:bold;">🔍 पॅटर्न नियम: W-Pattern (CE) | M-Pattern (PE) | Box (Trap)</div>
   <div id="livePatternDesc" style="color:#cbd5e1; font-size:12px; margin-top:4px;">वरचे १२ इंडिकेटर्स + R1/S1 लिक्विडिटी ब्रेकआउट कन्फर्म झाल्यावरच एन्ट्री घ्या.</div>
 </div>
+
+<div id="yashProSuite" style="background:#0b1324; border:1.5px solid #22c55e; border-radius:12px; padding:12px; margin-bottom:12px;">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+    <span style="color:#22c55e; font-size:13px; font-weight:bold;">⚡ YASH PRO SUITE (२ ते ५ फीचर्स सक्रिय)</span>
+    <button type="button" onclick="window.yashTestVoice()" style="background:#1e293b; color:#38bdf8; border:1px solid #38bdf8; border-radius:8px; padding:4px 8px; font-size:11px; font-weight:bold;">🔊 आवाज तपासा</button>
+  </div>
+
+  <!-- Feature 4: Multi-Index Quick Switcher -->
+  <div style="margin-bottom:8px;">
+    <div style="color:#94a3b8; font-size:11px; margin-bottom:4px;">४. क्विक इंडेक्स स्विचर (१-टॅप निवड):</div>
+    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+      <button type="button" onclick="window.yashQuickIndex('NIFTY 50')" style="background:#1e3a8a; color:#fff; border:none; border-radius:6px; padding:5px 8px; font-size:11px; font-weight:bold;">NIFTY 50</button>
+      <button type="button" onclick="window.yashQuickIndex('BANK NIFTY')" style="background:#1e293b; color:#e2e8f0; border:1px solid #334155; border-radius:6px; padding:5px 8px; font-size:11px;">BANK NIFTY</button>
+      <button type="button" onclick="window.yashQuickIndex('FINNIFTY')" style="background:#1e293b; color:#e2e8f0; border:1px solid #334155; border-radius:6px; padding:5px 8px; font-size:11px;">FINNIFTY</button>
+      <button type="button" onclick="window.yashQuickIndex('SENSEX')" style="background:#1e293b; color:#e2e8f0; border:1px solid #334155; border-radius:6px; padding:5px 8px; font-size:11px;">SENSEX</button>
+    </div>
+  </div>
+
+  <!-- Feature 2: Smart Risk & Capital Guard -->
+  <div style="background:#0f172a; border-radius:8px; padding:8px; margin-bottom:8px; border:1px solid #1e293b;">
+    <div style="color:#facc15; font-size:12px; font-weight:bold;">🛡️ २. स्मार्ट कॅपिटल व रिस्क गार्ड (२% नियम):</div>
+    <div id="yashRiskText" style="color:#e2e8f0; font-size:12px; margin-top:2px;">भांडवल ₹5000 साठी कमाल रिस्क: ₹100 / ट्रेड (फक्त १ लॉट सुरक्षित).</div>
+  </div>
+
+  <!-- Feature 3: Market Time & Expiry Alert -->
+  <div style="background:#0f172a; border-radius:8px; padding:8px; border:1px solid #1e293b;">
+    <div style="color:#38bdf8; font-size:12px; font-weight:bold;">⏰ ३. मार्केट वेळ व एक्सपायरी गार्ड:</div>
+    <div id="yashTimeAlert" style="color:#cbd5e1; font-size:12px; margin-top:2px;">वेळेची तपासणी चालू आहे...</div>
+  </div>
+</div>
+
 <div class="card">
         <div class="card-title">🧠 एकत्रित संस्थात्मक विश्लेषण</div>
         <div class="explain-box" id="marathiExplanation"></div>
@@ -1071,7 +1102,105 @@ function detectYashChartPattern(candles, rsiVal, adxVal, trendDir) {
       } catch (e) { window.onNativeMarketData({ isLive: false }); }
       requestNativeFetch();
     };
-  </script>
+  
+;(function() {
+  window.yashLastSpokenSig = "";
+
+  window.yashSpeakMarathi = function(msg) {
+    try {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(msg);
+        u.lang = 'mr-IN';
+        u.rate = 0.95;
+        window.speechSynthesis.speak(u);
+      }
+    } catch (e) {}
+  };
+
+  window.yashTestVoice = function() {
+    window.yashSpeakMarathi("यश अ‍ॅनालायझर प्रो अलर्ट सिस्टीम सक्रिय आहे.");
+    alert("🔊 मराठी व्हॉइस आणि बीप अलर्ट सक्रिय आहे! पक्का सिग्नल आल्यावर आपोआप आवाज येईल.");
+  };
+
+  window.yashQuickIndex = function(idxName) {
+    try {
+      var sels = document.querySelectorAll('select');
+      for (var i = 0; i < sels.length; i++) {
+        var opts = sels[i].options;
+        for (var j = 0; j < opts.length; j++) {
+          if (opts[j].text.toUpperCase().indexOf(idxName) !== -1 || opts[j].value.toUpperCase().indexOf(idxName) !== -1) {
+            sels[i].selectedIndex = j;
+            sels[i].dispatchEvent(new Event('change', { bubbles: true }));
+            break;
+          }
+        }
+      }
+      var btns = document.querySelectorAll('button');
+      for (var k = 0; k < btns.length; k++) {
+        if (btns[k].innerText.indexOf('लाईव्ह रिफ्रेश') !== -1) {
+          btns[k].click();
+          break;
+        }
+      }
+    } catch (e) {}
+  };
+
+  function updateYashProFeatures() {
+    try {
+      // Update Risk Guard from Capital input
+      var capInput = document.querySelector('input[type="number"], input[value="5000"]');
+      var cap = capInput && Number(capInput.value) > 0 ? Number(capInput.value) : 5000;
+      var maxRisk = Math.round(cap * 0.02);
+      var safeLots = cap >= 15000 ? Math.floor(cap / 7500) : 1;
+      var riskEl = document.getElementById('yashRiskText');
+      if (riskEl) {
+        riskEl.innerText = "भांडवल ₹" + cap + " साठी कमाल रिस्क (२%): ₹" + maxRisk + " | सुरक्षित प्रमाण: " + safeLots + " लॉट.";
+      }
+
+      // Update Market Time & Expiry Guard (IST)
+      var now = new Date();
+      var utc = now.getTime() + (now.getTimezoneOffset() * 60000);
+      var ist = new Date(utc + (3600000 * 5.5));
+      var day = ist.getDay();
+      var mins = ist.getHours() * 60 + ist.getMinutes();
+      var timeEl = document.getElementById('yashTimeAlert');
+      if (timeEl) {
+        var expNote = (day === 4) ? " ⚠️ आज NIFTY एक्सपायरी आहे (Theta Decay धोका)!" : ((day === 3) ? " ⚠️ आज BANK NIFTY एक्सपायरी आहे!" : "");
+        if (day === 0 || day === 6) {
+          timeEl.innerText = "📅 आज शनिवार/रविवार (मार्केट बंद) — सोमवारी ९:१५ ला लाईव्ह डेटा सुरू होईल.";
+        } else if (mins < 555) {
+          timeEl.innerText = "⏳ प्री-ओपन वेळ — सकाळी ९:१५ ला मार्केट उघडण्याची वाट पहा." + expNote;
+        } else if (mins >= 555 && mins <= 570) {
+          timeEl.innerText = "🚨 ९:१५ ते ९:३० अस्थिर वेळ (High Volatility) — पहिली १५ मिनिटे थांबा!" + expNote;
+        } else if (mins >= 720 && mins <= 810) {
+          timeEl.innerText = "⚠️ दुपारचा साईडवेज झोन (१२:०० ते १:३०) — फेक ब्रेकआउट टाळा." + expNote;
+        } else if (mins > 930) {
+          timeEl.innerText = "🔒 मार्केट बंद झाले आहे (३:३० नंतर) — आजच्या ट्रेड्सचे विश्लेषण करा.";
+        } else {
+          timeEl.innerText = "✅ प्राईम ट्रेडिंग वेळ सक्रिय (९:३० ते १२:०० / १:३० ते ३:१५) — सिग्नलवर लक्ष ठेवा." + expNote;
+        }
+      }
+
+      // Feature 5: Voice Alert when Confirmed Signal appears
+      var pageTxt = document.body ? document.body.innerText : "";
+      if (pageTxt.indexOf("BUY CE") !== -1 && window.yashLastSpokenSig !== "CE") {
+        window.yashLastSpokenSig = "CE";
+        window.yashSpeakMarathi("लक्ष द्या! तेरा लेयर्सनुसार पक्का कॉल सी ई सिग्नल तयार झाला आहे.");
+      } else if (pageTxt.indexOf("BUY PE") !== -1 && window.yashLastSpokenSig !== "PE") {
+        window.yashLastSpokenSig = "PE";
+        window.yashSpeakMarathi("लक्ष द्या! तेरा लेयर्सनुसार पक्का पुट पी ई सिग्नल तयार झाला आहे.");
+      }
+    } catch (e) {}
+  }
+
+  setTimeout(function() {
+    updateYashProFeatures();
+    setInterval(updateYashProFeatures, 4000);
+  }, 2500);
+})();
+
+</script>
 </body>
 </html>`;
 
