@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import {  View, Text, TextInput, TouchableOpacity, StyleSheet, SafeAreaView } , Vibration } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, SafeAreaView, Vibration } from 'react-native';
 
 const LOCK_URL = "https://raw.githubusercontent.com/yashghatage098-cell/my-expo-app/main/lock.json?t=";
 const DEVICE_ID = "YASH-DEV-" + Math.random().toString(36).substring(2, 7).toUpperCase();
