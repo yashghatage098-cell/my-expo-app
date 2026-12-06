@@ -1125,24 +1125,65 @@ function detectYashChartPattern(candles, rsiVal, adxVal, trendDir) {
 
   window.yashQuickIndex = function(idxName) {
     try {
+      var targetMap = {
+        'NIFTY 50': ['NIFTY 50', 'NIFTY', '^NSEI'],
+        'BANK NIFTY': ['BANK NIFTY', 'NIFTY BANK', 'BANKNIFTY', '^NSEBANK'],
+        'FINNIFTY': ['FINNIFTY', 'FIN NIFTY', 'NIFTY FIN'],
+        'SENSEX': ['SENSEX', 'BSE SENSEX', '^BSESN']
+      };
+      var keys = targetMap[idxName] || [idxName];
+      var changed = false;
+
+      // 1. Try all <select> dropdowns
       var sels = document.querySelectorAll('select');
       for (var i = 0; i < sels.length; i++) {
         var opts = sels[i].options;
         for (var j = 0; j < opts.length; j++) {
-          if (opts[j].text.toUpperCase().indexOf(idxName) !== -1 || opts[j].value.toUpperCase().indexOf(idxName) !== -1) {
-            sels[i].selectedIndex = j;
-            sels[i].dispatchEvent(new Event('change', { bubbles: true }));
-            break;
+          var t = (opts[j].text || '').toUpperCase();
+          var v = (opts[j].value || '').toUpperCase();
+          for (var m = 0; m < keys.length; m++) {
+            if (t.indexOf(keys[m]) !== -1 || v.indexOf(keys[m]) !== -1) {
+              // Avoid matching BANK NIFTY when looking for NIFTY 50
+              if (idxName === 'NIFTY 50' && (t.indexOf('BANK') !== -1 || t.indexOf('FIN') !== -1)) continue;
+              sels[i].selectedIndex = j;
+              sels[i].value = opts[j].value;
+              sels[i].dispatchEvent(new Event('input', { bubbles: true }));
+              sels[i].dispatchEvent(new Event('change', { bubbles: true }));
+              changed = true;
+              break;
+            }
+          }
+          if (changed) break;
+        }
+        if (changed) break;
+      }
+
+      // 2. Highlight active quick button visually
+      var qBtns = document.querySelectorAll('#yashProSuite button');
+      for (var b = 0; b < qBtns.length; b++) {
+        var bt = qBtns[b].innerText.trim().toUpperCase();
+        if (bt === 'NIFTY 50' || bt === 'BANK NIFTY' || bt === 'FINNIFTY' || bt === 'SENSEX') {
+          if (bt === idxName) {
+            qBtns[b].style.background = '#1d4ed8';
+            qBtns[b].style.color = '#ffffff';
+            qBtns[b].style.border = '1px solid #60a5fa';
+          } else {
+            qBtns[b].style.background = '#1e293b';
+            qBtns[b].style.color = '#e2e8f0';
+            qBtns[b].style.border = '1px solid #334155';
           }
         }
       }
+
+      // 3. Trigger Live Refresh button & smooth scroll up to see live data
       var btns = document.querySelectorAll('button');
       for (var k = 0; k < btns.length; k++) {
-        if (btns[k].innerText.indexOf('लाईव्ह रिफ्रेश') !== -1) {
+        if (btns[k].innerText && btns[k].innerText.indexOf('लाईव्ह रिफ्रेश') !== -1) {
           btns[k].click();
           break;
         }
       }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (e) {}
   };
 
