@@ -1210,23 +1210,27 @@ function detectYashChartPattern(candles, rsiVal, adxVal, trendDir) {
         }
       }
 
-      // 3. Stable Trend-Direction Gatekeeper (Prevents constant CE/PE flipping)
-      var isDayRed = pageTxt.indexOf('(-') !== -1;
-      var isDayGreen = pageTxt.indexOf('(+') !== -1;
+      // 3. Smart Intraday Momentum Gatekeeper (15m Trend + VWAP Sync)
+      var isBull15m = pageTxt.indexOf('तेजी (BULL)') !== -1;
+      var isBear15m = pageTxt.indexOf('मंदी (BEAR)') !== -1;
+      var isAboveVwap = pageTxt.indexOf('VWAP लेव्हल') !== -1 && pageTxt.indexOf('▲') !== -1;
       var isBelowVwap = pageTxt.indexOf('VWAP लेव्हल') !== -1 && pageTxt.indexOf('▼') !== -1;
+      var isStrongMomentum = pageTxt.indexOf('वेगवान') !== -1;
 
       var allCards = document.querySelectorAll('div');
       for (var c = 0; c < allCards.length; c++) {
         var txt = allCards[c].innerText || "";
+
+        // Validate CE: Allow if 15m BULL + Above VWAP; otherwise block
         if ((txt.indexOf('STRONG BUY / CE') !== -1 || txt.indexOf('BUY CE') !== -1) && txt.indexOf('पक्का सिग्नल') !== -1 && txt.length < 280) {
-          if (isDayRed || isBelowVwap) {
-            var peReady = (pageTxt.indexOf('SELL') !== -1 && isBelowVwap);
-            var peAdvice = peReady
-              ? '📉 मार्केट मंदीत + VWAP खाली आहे — फक्त PUT (PE) संधी पहा!'
-              : '⏳ सध्या Indecisive (मिश्र) झोन आहे — CE ब्लॉक आहे, PE साठी किंमत VWAP खाली येण्याची वाट पहा!';
+          if (!isBull15m || isBelowVwap) {
+            var peReady = (isBear15m && isBelowVwap && isStrongMomentum);
+            var advice = peReady
+              ? '📉 15m मंदी (BEAR) + VWAP खाली + वेगवान ADX — PUT (PE) संधी पहा!'
+              : '⏳ सध्या Indecisive (मिश्र) झोन आहे — CE ब्लॉक आहे, स्पष्ट VWAP ब्रेकआउटची वाट पहा!';
             allCards[c].style.background = '#450a0a';
             allCards[c].style.borderColor = '#ef4444';
-            allCards[c].innerHTML = '<div style="text-align:center;padding:8px;"><div style="color:#fca5a5;font-weight:bold;font-size:13px;">🚫 खोटा CE सिग्नल ब्लॉक (Trend Gatekeeper)</div><div style="color:#ffffff;font-weight:800;font-size:15px;margin-top:4px;">' + peAdvice + '</div><div style="color:#fde047;font-size:12px;margin-top:5px;">💡 नियम: हिरव्या मार्केटमध्येच CE घ्या, आणि लाल मार्केट + VWAP खाली गेल्यावरच PE घ्या.</div></div>';
+            allCards[c].innerHTML = '<div style="text-align:center;padding:8px;"><div style="color:#fca5a5;font-weight:bold;font-size:13px;">🚫 खोटा CE सिग्नल ब्लॉक (Smart Gatekeeper)</div><div style="color:#ffffff;font-weight:800;font-size:15px;margin-top:4px;">' + advice + '</div><div style="color:#fde047;font-size:12px;margin-top:5px;">💡 नियम: 15m तेजी + VWAP वरच CE घ्या, आणि 15m मंदी + VWAP खालीच PE घ्या.</div></div>';
             pageTxt = pageTxt.split('BUY CE').join('BLOCKED_CE');
             for (var s = 0; s < allCards.length; s++) {
               var sTxt = allCards[s].innerText || "";
@@ -1238,11 +1242,13 @@ function detectYashChartPattern(candles, rsiVal, adxVal, trendDir) {
             }
           }
         }
+
+        // Validate PE: Allow if 15m BEAR + Below VWAP; otherwise block
         if ((txt.indexOf('STRONG BUY / PE') !== -1 || txt.indexOf('BUY PE') !== -1) && txt.indexOf('पक्का सिग्नल') !== -1 && txt.length < 280) {
-          if (isDayGreen && !isBelowVwap) {
+          if (!isBear15m || isAboveVwap) {
             allCards[c].style.background = '#450a0a';
             allCards[c].style.borderColor = '#ef4444';
-            allCards[c].innerHTML = '<div style="text-align:center;padding:8px;"><div style="color:#fca5a5;font-weight:bold;font-size:13px;">🚫 खोटा PE सिग्नल ब्लॉक (Trend Gatekeeper)</div><div style="color:#ffffff;font-weight:800;font-size:15px;margin-top:4px;">⚠️ मार्केट तेजीत / हिरवे आहे — ट्रेंड विरुद्ध PE टाळा!</div></div>';
+            allCards[c].innerHTML = '<div style="text-align:center;padding:8px;"><div style="color:#fca5a5;font-weight:bold;font-size:13px;">🚫 खोटा PE सिग्नल ब्लॉक (Smart Gatekeeper)</div><div style="color:#ffffff;font-weight:800;font-size:15px;margin-top:4px;">⚠️ किंमत अजून VWAP वर / ट्रेंड मिश्र आहे — PE खरेदी टाळा!</div></div>';
             pageTxt = pageTxt.split('BUY PE').join('BLOCKED_PE');
           }
         }
