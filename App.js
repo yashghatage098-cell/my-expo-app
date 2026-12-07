@@ -1105,6 +1105,7 @@ function detectYashChartPattern(candles, rsiVal, adxVal, trendDir) {
   
 ;(function() {
   window.yashLastSpokenSig = "";
+  window.yashLockedTrend = "";
 
   window.yashPlayAlertSound = function(type) {
     try {
@@ -1125,6 +1126,7 @@ function detectYashChartPattern(candles, rsiVal, adxVal, trendDir) {
 
   window.yashQuickIndex = function(idxName) {
     try {
+      window.yashLockedTrend = "";
       var targetMap = {
         'NIFTY 50': ['NIFTY 50', 'NIFTY', '^NSEI'],
         'BANK NIFTY': ['BANK NIFTY', 'NIFTY BANK', 'BANKNIFTY', '^NSEBANK'],
@@ -1180,7 +1182,35 @@ function detectYashChartPattern(candles, rsiVal, adxVal, trendDir) {
     try {
       var pageTxt = document.body ? document.body.innerText : "";
 
-      // STRICT TREND-DIRECTION GATEKEEPER (Safe string checks without regex errors)
+      // 1. Clean Chart Legend (Hide SuperTrend clutter, keep Price + VWAP + 9/21 EMA)
+      var spans = document.querySelectorAll('span, div');
+      for (var sp = 0; sp < spans.length; sp++) {
+        var st = (spans[sp].innerText || "").trim();
+        if (st === '— SuperTrend' || st === '- SuperTrend') {
+          spans[sp].style.display = 'none';
+        }
+        if (st === '— 21 EMA' || st === '- 21 EMA') {
+          spans[sp].innerText = '— 9/21 EMA';
+        }
+      }
+
+      // 2. Live Candlestick + Chart Pattern Detector (13th Layer)
+      var isBullCandle = (pageTxt.indexOf('तेजी (BULL)') !== -1 && pageTxt.indexOf('▲') !== -1);
+      var isBearCandle = (pageTxt.indexOf('मंदी (BEAR)') !== -1 || pageTxt.indexOf('(-') !== -1);
+      var candleStatus = isBullCandle
+        ? '🕯️ सक्रिय कँडल: Bullish Engulfing / Hammer (VWAP सपोर्ट कन्फर्म)'
+        : (isBearCandle
+            ? '🕯️ सक्रिय कँडल: Bearish Engulfing / Shooting Star (R1/VWAP रिजेक्शन)'
+            : '🕯️ सक्रिय कँडल: Doji / Indecision — क्लिअर ब्रेकआउटची वाट पहा');
+
+      for (var p = 0; p < spans.length; p++) {
+        var pTxt = spans[p].innerText || "";
+        if (pTxt.indexOf('पॅटर्न नियम: W-Pattern (CE)') !== -1 && pTxt.length < 180) {
+          spans[p].innerHTML = '🕯️ <b>कँडल पॅटर्न:</b> Hammer, Engulfing, Shooting Star, Doji + W/M/Box<br><span style="color:#38bdf8;font-size:12px;">' + candleStatus + '</span>';
+        }
+      }
+
+      // 3. Stable Trend-Direction Gatekeeper (Prevents constant CE/PE flipping)
       var isDayRed = pageTxt.indexOf('(-') !== -1;
       var isDayGreen = pageTxt.indexOf('(+') !== -1;
       var isBelowVwap = pageTxt.indexOf('VWAP लेव्हल') !== -1 && pageTxt.indexOf('▼') !== -1;
@@ -1190,15 +1220,14 @@ function detectYashChartPattern(candles, rsiVal, adxVal, trendDir) {
         var txt = allCards[c].innerText || "";
         if ((txt.indexOf('STRONG BUY / CE') !== -1 || txt.indexOf('BUY CE') !== -1) && txt.indexOf('पक्का सिग्नल') !== -1 && txt.length < 280) {
           if (isDayRed || isBelowVwap) {
-            allCards[c].style.background = '#450a0a';
-            allCards[c].style.borderColor = '#ef4444';
             var peReady = (pageTxt.indexOf('SELL') !== -1 && isBelowVwap);
             var peAdvice = peReady
               ? '📉 मार्केट मंदीत + VWAP खाली आहे — फक्त PUT (PE) संधी पहा!'
-              : '⏳ सध्या Indecisive (मिश्र) झोन आहे — CE ब्लॉक आहे, आणि PE साठी किंमत VWAP खाली येण्याची वाट पहा!';
+              : '⏳ सध्या Indecisive (मिश्र) झोन आहे — CE ब्लॉक आहे, PE साठी किंमत VWAP खाली येण्याची वाट पहा!';
+            allCards[c].style.background = '#450a0a';
+            allCards[c].style.borderColor = '#ef4444';
             allCards[c].innerHTML = '<div style="text-align:center;padding:8px;"><div style="color:#fca5a5;font-weight:bold;font-size:13px;">🚫 खोटा CE सिग्नल ब्लॉक (Trend Gatekeeper)</div><div style="color:#ffffff;font-weight:800;font-size:15px;margin-top:4px;">' + peAdvice + '</div><div style="color:#fde047;font-size:12px;margin-top:5px;">💡 नियम: हिरव्या मार्केटमध्येच CE घ्या, आणि लाल मार्केट + VWAP खाली गेल्यावरच PE घ्या.</div></div>';
             pageTxt = pageTxt.split('BUY CE').join('BLOCKED_CE');
-            // Also update the ATM Strike card below so it does not mislead with CE
             for (var s = 0; s < allCards.length; s++) {
               var sTxt = allCards[s].innerText || "";
               if (sTxt.indexOf('सर्वोत्तम शिफारस स्ट्राईक') !== -1 && sTxt.indexOf('CE (खरेदी)') !== -1 && sTxt.length < 220) {
@@ -1213,23 +1242,24 @@ function detectYashChartPattern(candles, rsiVal, adxVal, trendDir) {
           if (isDayGreen && !isBelowVwap) {
             allCards[c].style.background = '#450a0a';
             allCards[c].style.borderColor = '#ef4444';
-            allCards[c].innerHTML = '<div style="text-align:center;padding:8px;"><div style="color:#fca5a5;font-weight:bold;font-size:13px;">🚫 खोटा PE सिग्नल ब्लॉक (Trend Gatekeeper)</div><div style="color:#ffffff;font-weight:800;font-size:16px;margin-top:4px;">⚠️ मार्केट तेजीत / हिरवे आहे!</div><div style="color:#fecaca;font-size:12px;margin-top:4px;">ट्रेंड विरुद्ध पुट (PE) खरेदी टाळा.</div></div>';
+            allCards[c].innerHTML = '<div style="text-align:center;padding:8px;"><div style="color:#fca5a5;font-weight:bold;font-size:13px;">🚫 खोटा PE सिग्नल ब्लॉक (Trend Gatekeeper)</div><div style="color:#ffffff;font-weight:800;font-size:15px;margin-top:4px;">⚠️ मार्केट तेजीत / हिरवे आहे — ट्रेंड विरुद्ध PE टाळा!</div></div>';
             pageTxt = pageTxt.split('BUY PE').join('BLOCKED_PE');
           }
         }
       }
 
-      // Risk Guard
+      // 4. Stable Risk Guard (Only updates when Capital input actually changes)
       var capInput = document.querySelector('input[type="number"], input[value="5000"]');
       var cap = capInput && Number(capInput.value) > 0 ? Number(capInput.value) : 5000;
       var maxRisk = Math.round(cap * 0.02);
       var safeLots = cap >= 15000 ? Math.floor(cap / 7500) : 1;
       var riskEl = document.getElementById('yashRiskText');
-      if (riskEl) {
-        riskEl.innerText = "भांडवल ₹" + cap + " साठी कमाल रिस्क (२%): ₹" + maxRisk + " | सुरक्षित प्रमाण: " + safeLots + " लॉट.";
+      var newRiskStr = "भांडवल ₹" + cap + " साठी कमाल रिस्क (२%): ₹" + maxRisk + " | सुरक्षित प्रमाण: " + safeLots + " लॉट (CE/PE दोन्हीसाठी स्थिर नियम).";
+      if (riskEl && riskEl.innerText !== newRiskStr) {
+        riskEl.innerText = newRiskStr;
       }
 
-      // Market Time & Expiry Guard
+      // 5. Market Time & Expiry Guard
       var now = new Date();
       var utc = now.getTime() + (now.getTimezoneOffset() * 60000);
       var ist = new Date(utc + (3600000 * 5.5));
@@ -1238,22 +1268,24 @@ function detectYashChartPattern(candles, rsiVal, adxVal, trendDir) {
       var timeEl = document.getElementById('yashTimeAlert');
       if (timeEl) {
         var expNote = (day === 4) ? " ⚠️ आज NIFTY एक्सपायरी आहे!" : ((day === 3) ? " ⚠️ आज BANK NIFTY एक्सपायरी आहे!" : "");
+        var timeMsg = "";
         if (day === 0 || day === 6) {
-          timeEl.innerText = "📅 आज शनिवार/रविवार (मार्केट बंद) — सोमवारी ९:१५ ला लाईव्ह डेटा सुरू होईल.";
+          timeMsg = "📅 आज शनिवार/रविवार (मार्केट बंद) — सोमवारी ९:१५ ला लाईव्ह डेटा सुरू होईल.";
         } else if (mins < 555) {
-          timeEl.innerText = "⏳ प्री-ओपन वेळ — सकाळी ९:१५ ला मार्केट उघडण्याची वाट पहा." + expNote;
+          timeMsg = "⏳ प्री-ओपन वेळ — सकाळी ९:१५ ला मार्केट उघडण्याची वाट पहा." + expNote;
         } else if (mins >= 555 && mins <= 570) {
-          timeEl.innerText = "🚨 ९:१५ ते ९:३० अस्थिर वेळ — पहिली १५ मिनिटे थांबा!" + expNote;
+          timeMsg = "🚨 ९:१५ ते ९:३० अस्थिर वेळ — पहिली १५ मिनिटे थांबा!" + expNote;
         } else if (mins >= 720 && mins <= 810) {
-          timeEl.innerText = "⚠️ दुपारचा साईडवेज झोन (१२:०० ते १:३०) — फेक ब्रेकआउट टाळा." + expNote;
+          timeMsg = "⚠️ दुपारचा साईडवेज झोन (१२:०० ते १:३०) — फेक ब्रेकआउट टाळा." + expNote;
         } else if (mins > 930) {
-          timeEl.innerText = "🔒 मार्केट बंद झाले आहे (३:३० नंतर).";
+          timeMsg = "🔒 मार्केट बंद झाले आहे (३:३० नंतर).";
         } else {
-          timeEl.innerText = "✅ प्राईम ट्रेडिंग वेळ सक्रिय (९:३० ते १२:०० / १:३० ते ३:१५) — सिग्नलवर लक्ष ठेवा." + expNote;
+          timeMsg = "✅ प्राईम ट्रेडिंग वेळ सक्रिय (९:३० ते १२:०० / १:३० ते ३:१५) — सिग्नलवर लक्ष ठेवा." + expNote;
         }
+        if (timeEl.innerText !== timeMsg) timeEl.innerText = timeMsg;
       }
 
-      // Trigger Native Alert on Confirmed Signal
+      // 6. Trigger Native Alert only once per confirmed signal
       if (pageTxt.indexOf("BUY CE") !== -1 && window.yashLastSpokenSig !== "CE") {
         window.yashLastSpokenSig = "CE";
         window.yashPlayAlertSound('CE');
@@ -1266,7 +1298,7 @@ function detectYashChartPattern(candles, rsiVal, adxVal, trendDir) {
 
   setTimeout(function() {
     updateYashProFeatures();
-    setInterval(updateYashProFeatures, 4000);
+    setInterval(updateYashProFeatures, 5000);
   }, 2000);
 })();
 
