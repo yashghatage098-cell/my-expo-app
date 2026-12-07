@@ -1225,6 +1225,39 @@ function detectYashChartPattern(candles, rsiVal, adxVal, trendDir) {
 
       // Feature 5: Voice Alert when Confirmed Signal appears
       var pageTxt = document.body ? document.body.innerText : "";
+
+      // STRICT TREND-DIRECTION GATEKEEPER (Blocks false CE in Red Market & false PE in Green Market)
+      var isDayRed = /-[0-9]+\.[0-9]+\s*\(-/.test(pageTxt);
+      var isDayGreen = /\+[0-9]+\.[0-9]+\s*\(\+/.test(pageTxt);
+      var isBelowVwap = pageTxt.indexOf('VWAP लेव्हल') !== -1 && pageTxt.indexOf('▼') !== -1;
+
+      var allCards = document.querySelectorAll('div');
+      for (var c = 0; c < allCards.length; c++) {
+        var txt = allCards[c].innerText || "";
+        if ((txt.indexOf('STRONG BUY / CE') !== -1 || txt.indexOf('BUY CE') !== -1) && txt.indexOf('पक्का सिग्नल') !== -1 && txt.length < 280) {
+          if (isDayRed || isBelowVwap) {
+            allCards[c].style.background = '#450a0a';
+            allCards[c].style.borderColor = '#ef4444';
+            allCards[c].innerHTML = '<div style="text-align:center;padding:8px;"><div style="color:#fca5a5;font-weight:bold;font-size:13px;">🚫 खोटा CE सिग्नल ब्लॉक (Trend Gatekeeper)</div><div style="color:#ffffff;font-weight:800;font-size:16px;margin-top:4px;">⚠️ मार्केट मंदीत / VWAP खाली आहे!</div><div style="color:#fecaca;font-size:12px;margin-top:4px;">ट्रेंड विरुद्ध कॉल (CE) खरेदी टाळा — फक्त VWAP वर टिकल्यावरच CE पहा.</div></div>';
+            pageTxt = pageTxt.replace(/BUY CE/g, 'BLOCKED_CE');
+          }
+        }
+        if ((txt.indexOf('STRONG BUY / PE') !== -1 || txt.indexOf('BUY PE') !== -1) && txt.indexOf('पक्का सिग्नल') !== -1 && txt.length < 280) {
+          if (isDayGreen && !isBelowVwap) {
+            allCards[c].style.background = '#450a0a';
+            allCards[c].style.borderColor = '#ef4444';
+            allCards[c].innerHTML = '<div style="text-align:center;padding:8px;"><div style="color:#fca5a5;font-weight:bold;font-size:13px;">🚫 खोटा PE सिग्नल ब्लॉक (Trend Gatekeeper)</div><div style="color:#ffffff;font-weight:800;font-size:16px;margin-top:4px;">⚠️ मार्केट तेजीत / हिरवे आहे!</div><div style="color:#fecaca;font-size:12px;margin-top:4px;">ट्रेंड विरुद्ध पुट (PE) खरेदी टाळा.</div></div>';
+            pageTxt = pageTxt.replace(/BUY PE/g, 'BLOCKED_PE');
+          }
+        }
+        if (txt.indexOf('पोझिशन सुरक्षित') !== -1 && txt.indexOf('CE सर्व फिल्टर्सनुसार') !== -1 && txt.length < 250) {
+          if (isDayRed || isBelowVwap) {
+            allCards[c].style.background = '#450a0a';
+            allCards[c].style.borderColor = '#ef4444';
+            allCards[c].innerHTML = '<div style="text-align:center;padding:8px;"><div style="color:#fca5a5;font-weight:bold;font-size:14px;">🚨 धोकादायक ट्रेड (ट्रेंड विरुद्ध CE)</div><div style="color:#fecaca;font-size:12px;margin-top:4px;">स्पॉट लाल (-%) आणि VWAP खाली असताना CE घेणे असुरक्षित आहे!</div></div>';
+          }
+        }
+      }
       if (pageTxt.indexOf("BUY CE") !== -1 && window.yashLastSpokenSig !== "CE") {
         window.yashLastSpokenSig = "CE";
         window.yashSpeakMarathi("लक्ष द्या! तेरा लेयर्सनुसार पक्का कॉल सी ई सिग्नल तयार झाला आहे.");
