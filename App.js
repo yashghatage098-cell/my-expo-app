@@ -1192,8 +1192,21 @@ function detectYashChartPattern(candles, rsiVal, adxVal, trendDir) {
           if (isDayRed || isBelowVwap) {
             allCards[c].style.background = '#450a0a';
             allCards[c].style.borderColor = '#ef4444';
-            allCards[c].innerHTML = '<div style="text-align:center;padding:8px;"><div style="color:#fca5a5;font-weight:bold;font-size:13px;">🚫 खोटा CE सिग्नल ब्लॉक (Trend Gatekeeper)</div><div style="color:#ffffff;font-weight:800;font-size:16px;margin-top:4px;">⚠️ मार्केट मंदीत / VWAP खाली आहे!</div><div style="color:#fecaca;font-size:12px;margin-top:4px;">ट्रेंड विरुद्ध कॉल (CE) खरेदी टाळा.</div></div>';
+            var peReady = (pageTxt.indexOf('SELL') !== -1 && isBelowVwap);
+            var peAdvice = peReady
+              ? '📉 मार्केट मंदीत + VWAP खाली आहे — फक्त PUT (PE) संधी पहा!'
+              : '⏳ सध्या Indecisive (मिश्र) झोन आहे — CE ब्लॉक आहे, आणि PE साठी किंमत VWAP खाली येण्याची वाट पहा!';
+            allCards[c].innerHTML = '<div style="text-align:center;padding:8px;"><div style="color:#fca5a5;font-weight:bold;font-size:13px;">🚫 खोटा CE सिग्नल ब्लॉक (Trend Gatekeeper)</div><div style="color:#ffffff;font-weight:800;font-size:15px;margin-top:4px;">' + peAdvice + '</div><div style="color:#fde047;font-size:12px;margin-top:5px;">💡 नियम: हिरव्या मार्केटमध्येच CE घ्या, आणि लाल मार्केट + VWAP खाली गेल्यावरच PE घ्या.</div></div>';
             pageTxt = pageTxt.split('BUY CE').join('BLOCKED_CE');
+            // Also update the ATM Strike card below so it does not mislead with CE
+            for (var s = 0; s < allCards.length; s++) {
+              var sTxt = allCards[s].innerText || "";
+              if (sTxt.indexOf('सर्वोत्तम शिफारस स्ट्राईक') !== -1 && sTxt.indexOf('CE (खरेदी)') !== -1 && sTxt.length < 220) {
+                allCards[s].style.background = '#1e293b';
+                allCards[s].style.borderColor = '#f59e0b';
+                allCards[s].innerHTML = '<div style="padding:6px;text-align:center;"><div style="color:#fbbf24;font-size:12px;font-weight:bold;">⚖️ स्ट्राईक प्रतीक्षा झोन (CE रद्द)</div><div style="color:#ffffff;font-size:15px;font-weight:800;margin-top:3px;">' + (peReady ? '⬇️ ATM PUT (PE) स्ट्राईक निवडा' : '🛑 सध्या कोणतीही एन्ट्री घेऊ नका (No Trade)') + '</div></div>';
+              }
+            }
           }
         }
         if ((txt.indexOf('STRONG BUY / PE') !== -1 || txt.indexOf('BUY PE') !== -1) && txt.indexOf('पक्का सिग्नल') !== -1 && txt.length < 280) {
