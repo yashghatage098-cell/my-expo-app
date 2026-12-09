@@ -8,13 +8,13 @@ const HTML_CONTENT = `
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Yash Indian Options Pro v4</title>
+<title>Yash Indian Options Pro v5</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-  body { background: #060b14; color: #f8fafc; padding: 10px; padding-bottom: 40px; }
+  body { background: #060b14; color: #f8fafc; padding: 10px; padding-bottom: 45px; }
   .header { display: flex; justify-content: space-between; align-items: center; background: #0f172a; padding: 10px 12px; border-radius: 12px; border: 1px solid #1e293b; margin-bottom: 8px; }
   .title { font-size: 15px; font-weight: 900; color: #38bdf8; }
-  .badge { font-size: 11px; background: #064e3b; color: #6ee7b7; padding: 4px 8px; border-radius: 6px; font-weight: 700; }
+  .refresh-pill { font-size: 11px; background: #064e3b; color: #6ee7b7; padding: 5px 9px; border-radius: 7px; font-weight: 800; border: 1px solid #10b981; cursor: pointer; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
   .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 8px; }
   .card { background: #0f172a; border: 1px solid #1e293b; border-radius: 10px; padding: 9px; }
@@ -23,29 +23,32 @@ const HTML_CONTENT = `
   .price-box { background: linear-gradient(135deg, #0f172a, #172554); border: 1px solid #1d4ed8; border-radius: 12px; padding: 11px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
   .live-price { font-size: 23px; font-weight: 900; color: #ffffff; }
   .chart-card { background: #0b1120; border: 1px solid #1e293b; border-radius: 12px; padding: 8px; margin-bottom: 8px; }
-  canvas { width: 100%; height: 170px; display: block; border-radius: 8px; background: #060b14; }
+  canvas { width: 100%; height: 165px; display: block; border-radius: 8px; background: #060b14; }
   .legend { display: flex; justify-content: space-between; font-size: 10px; color: #94a3b8; margin-top: 5px; font-weight: 700; }
   .pattern-banner { background: #0f172a; border: 1.5px solid #38bdf8; border-radius: 11px; padding: 10px; margin-bottom: 8px; }
   .signal-card { border-radius: 12px; padding: 13px; text-align: center; margin-bottom: 8px; border: 2px solid #334155; background: #1e293b; }
   .sig-long { background: #052e16; border-color: #22c55e; }
   .sig-short { background: #450a0a; border-color: #ef4444; }
   .sig-wait { background: #1e293b; border-color: #f59e0b; }
-  .risk-box { background: #0f172a; border: 1px solid #8b5cf6; border-radius: 11px; padding: 10px; margin-bottom: 8px; }
-  .metric-val { font-size: 13px; font-weight: 800; margin-top: 2px; }
+  .ce-box { background: #052e16; border: 1.5px solid #22c55e; border-radius: 10px; padding: 9px; }
+  .pe-box { background: #450a0a; border: 1.5px solid #ef4444; border-radius: 10px; padding: 9px; }
+  .guide-box { background: #0f172a; border: 1.5px solid #a855f7; border-radius: 11px; padding: 11px; margin-bottom: 8px; font-size: 12px; line-height: 1.55; }
+  .metric-val { font-size: 12px; font-weight: 800; margin-top: 2px; }
   .green { color: #4ade80; }
   .red { color: #f87171; }
   .yellow { color: #facc15; }
   .blue { color: #38bdf8; }
+  .purple { color: #d8b4fe; }
   .btn { width: 100%; background: #2563eb; color: #fff; border: none; border-radius: 10px; padding: 11px; font-size: 14px; font-weight: 800; cursor: pointer; }
 </style>
 </head>
 <body>
   <div class="header">
     <div>
-      <div class="title">🇮🇳 INDIAN OPTIONS PRO v4</div>
-      <div style="font-size:10px;color:#94a3b8;">5m + 15m Sync + All Patterns + CE/PE Risk</div>
+      <div class="title">🇮🇳 YASH OPTIONS PRO v5</div>
+      <div style="font-size:10px;color:#94a3b8;">0.5s Auto-Tick + CE/PE Targets + Safe Guide</div>
     </div>
-    <div class="badge" id="statusBadge">● LIVE</div>
+    <button class="refresh-pill" id="autoBtn" onclick="toggleAuto()">● AUTO 0.5s ON</button>
   </div>
 
   <div class="grid2">
@@ -72,13 +75,13 @@ const HTML_CONTENT = `
 
   <div class="price-box">
     <div>
-      <div style="font-size:10px;color:#93c5fd;font-weight:700;" id="idxLabel">NIFTY 50 SPOT</div>
+      <div style="font-size:10px;color:#93c5fd;font-weight:700;" id="idxLabel">NIFTY 50 SPOT LIVE</div>
       <div class="live-price" id="livePrice">₹--.--</div>
       <div style="font-size:12px;margin-top:2px;font-weight:700;" id="dayChange">--%</div>
     </div>
     <div style="text-align:right;font-size:11px;">
       <div id="sessionStatus" style="font-weight:800;color:#4ade80;">वेळ तपासत आहे...</div>
-      <div style="color:#cbd5e1;margin-top:3px;" id="istClock">--:--:-- IST</div>
+      <div style="color:#cbd5e1;margin-top:3px;" id="istClock">--:--:--.0 IST</div>
       <div style="color:#facc15;margin-top:3px;font-weight:700;" id="thetaWarn">Theta: तपासत आहे</div>
     </div>
   </div>
@@ -86,9 +89,9 @@ const HTML_CONTENT = `
   <div class="chart-card">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
       <span style="font-size:11px;font-weight:800;color:#e2e8f0;">📊 लाईव्ह 5m चार्ट (15m ट्रेंड सिंक)</span>
-      <span style="font-size:10px;color:#38bdf8;" id="chartRangeInfo">ORB & PDH/PDL</span>
+      <span style="font-size:10px;color:#38bdf8;" id="chartRangeInfo">PDH & PDL</span>
     </div>
-    <canvas id="candleCanvas" width="360" height="170"></canvas>
+    <canvas id="candleCanvas" width="360" height="165"></canvas>
     <div class="legend">
       <span style="color:#38bdf8;">━ VWAP</span>
       <span style="color:#4ade80;">┅ PDH/ORB High</span>
@@ -97,38 +100,44 @@ const HTML_CONTENT = `
   </div>
 
   <div class="pattern-banner">
-    <div style="font-size:11px;font-weight:800;color:#38bdf8;margin-bottom:4px;">🕯️ 5m + 15m कँडल आणि चार्ट पॅटर्न स्कॅनर:</div>
+    <div style="font-size:11px;font-weight:800;color:#38bdf8;margin-bottom:3px;">🕯️ लाईव्ह कँडल आणि चार्ट पॅटर्न स्कॅनर:</div>
     <div style="font-size:13px;font-weight:800;color:#ffffff;" id="patternTitle">🔍 चार्ट पॅटर्न स्कॅन करत आहे...</div>
-    <div style="font-size:12px;color:#cbd5e1;margin-top:3px;line-height:1.4;" id="patternDesc">5m आणि 15m दोन्ही टाईमफ्रेम तपासत आहे...</div>
+    <div style="font-size:12px;color:#cbd5e1;margin-top:2px;line-height:1.4;" id="patternDesc">5m आणि 15m डेटा तपासत आहे...</div>
   </div>
 
   <div class="signal-card sig-wait" id="signalBox">
-    <div style="font-size:11px;font-weight:700;color:#cbd5e1;" id="sigHeader">🎯 5m + 15m Sync Verdict (CE / PE)</div>
-    <div style="font-size:20px;font-weight:900;margin:5px 0;" id="sigMain">प्रतीक्षा करा (NO TRADE)</div>
-    <div style="font-size:12px;color:#fde047;" id="sigSub">5m पॅटर्न आणि 15m दिशा जुळण्याची वाट पहा.</div>
+    <div style="font-size:11px;font-weight:700;color:#cbd5e1;" id="sigHeader">🎯 5m + 15m Sync Verdict</div>
+    <div style="font-size:20px;font-weight:900;margin:4px 0;" id="sigMain">प्रतीक्षा करा (NO TRADE)</div>
+    <div style="font-size:12px;color:#fde047;" id="sigSub">15m ट्रेंड आणि 5m पॅटर्न जुळण्याची वाट पहा.</div>
   </div>
 
-  <div class="risk-box">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-      <span style="font-size:11px;font-weight:800;color:#c084fc;">🛡️ CE / PE ऑप्शन रिस्क व स्ट्राईक चेक</span>
-      <span style="font-size:11px;font-weight:800;color:#4ade80;" id="recStrikeBadge">ATM: --</span>
-    </div>
-    <div class="grid3" style="margin-bottom:4px;">
-      <div style="background:#1e293b;padding:6px;border-radius:7px;">
-        <label>स्पॉट एन्ट्री / SL</label>
-        <div class="metric-val blue" id="spotLevels">-- / --</div>
-      </div>
-      <div style="background:#1e293b;padding:6px;border-radius:7px;">
-        <label>ऑप्शन SL (1 Lot)</label>
-        <div class="metric-val red" id="optSlLoss">-15 pts (₹--)</div>
-      </div>
-      <div style="background:#1e293b;padding:6px;border-radius:7px;">
-        <label>ऑप्शन Target (1:2)</label>
-        <div class="metric-val green" id="optTpGain">+30 pts (₹--)</div>
+  <div class="grid2">
+    <div class="ce-box">
+      <div style="font-size:11px;font-weight:900;color:#4ade80;margin-bottom:4px;" id="ceTitle">📈 CE (CALL) प्लॅन</div>
+      <div style="font-size:11px;color:#e2e8f0;line-height:1.55;" id="ceDetails">
+        • स्ट्राईक: <b>-- CE</b><br/>
+        • एन्ट्री (Spot): <b>₹--</b><br/>
+        • स्टॉप लॉस (SL): <span class="red"><b>₹--</b></span><br/>
+        • टार्गेट १ (1:1.5): <span class="green"><b>₹--</b></span><br/>
+        • टार्गेट २ (1:2.2): <span class="green"><b>₹--</b></span>
       </div>
     </div>
-    <div style="font-size:11px;color:#cbd5e1;margin-top:4px;" id="riskAdvice">
-      • भांडवल नियम: एका ट्रेडमध्ये कमाल ₹100–₹150 रिस्क ठेवा.
+    <div class="pe-box">
+      <div style="font-size:11px;font-weight:900;color:#f87171;margin-bottom:4px;" id="peTitle">📉 PE (PUT) प्लॅन</div>
+      <div style="font-size:11px;color:#e2e8f0;line-height:1.55;" id="peDetails">
+        • स्ट्राईक: <b>-- PE</b><br/>
+        • एन्ट्री (Spot): <b>₹--</b><br/>
+        • स्टॉप लॉस (SL): <span class="red"><b>₹--</b></span><br/>
+        • टार्गेट १ (1:1.5): <span class="green"><b>₹--</b></span><br/>
+        • टार्गेट २ (1:2.2): <span class="green"><b>₹--</b></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="guide-box">
+    <div style="font-size:12px;font-weight:900;color:#d8b4fe;margin-bottom:4px;">🧠 एकत्रित संस्थात्मक विश्लेषण (Safely काय करायचं?):</div>
+    <div id="safeGuideText" style="color:#e2e8f0;">
+      • मार्केट डेटा आणि सुरक्षित नियम लोड होत आहेत...
     </div>
   </div>
 
@@ -147,9 +156,26 @@ const HTML_CONTENT = `
     </div>
   </div>
 
-  <button class="btn" onclick="requestScan()">🔄 आत्ताच 5m + 15m स्कॅन करा</button>
+  <button class="btn" onclick="requestScan()">🔄 आत्ताच पूर्ण स्कॅन करा</button>
 
 <script>
+let autoRefresh = true;
+let tickCounter = 0;
+
+function toggleAuto() {
+  autoRefresh = !autoRefresh;
+  const btn = document.getElementById('autoBtn');
+  if (autoRefresh) {
+    btn.innerText = "● AUTO 0.5s ON";
+    btn.style.background = "#064e3b";
+    btn.style.color = "#6ee7b7";
+  } else {
+    btn.innerText = "⏸ AUTO OFF";
+    btn.style.background = "#450a0a";
+    btn.style.color = "#fca5a5";
+  }
+}
+
 function requestScan() {
   const sym = document.getElementById('indexSym').value;
   if (window.ReactNativeWebView) {
@@ -164,11 +190,12 @@ function calcEMA(arr, period) {
   return res;
 }
 
-function getTimeAndTheta() {
+function updateClockAndSession() {
   const now = new Date();
   const ist = new Date(now.toLocaleString("en-US", {timeZone: "Asia/Kolkata"}));
+  const ms = Math.floor(now.getMilliseconds() / 100);
   const mins = ist.getHours() * 60 + ist.getMinutes();
-  document.getElementById('istClock').innerText = ist.toTimeString().slice(0,8) + " IST";
+  document.getElementById('istClock').innerText = ist.toTimeString().slice(0,8) + "." + ms + " IST";
 
   if (mins >= 570 && mins <= 705) {
     return { prime: true, status: "✅ सकाळचा प्राईम सेशन (9:30–11:45)", theta: "Theta: कमी (Best for Buying)" };
@@ -197,7 +224,7 @@ function drawCandles(candles, vwap, keyHigh, keyLow) {
   const maxP = Math.max(...allPrices);
   const minP = Math.min(...allPrices);
   const range = (maxP - minP) || 1;
-  const pad = 14;
+  const pad = 12;
   const toY = (p) => pad + ((maxP - p) / range) * (H - pad * 2);
 
   ctx.strokeStyle = '#1e293b';
@@ -335,14 +362,14 @@ window.processMarketPayload = function(j5, j15) {
   const slCount = parseInt(document.getElementById('slCount').value) || 0;
 
   const infoMap = {
-    "^NSEI": { name: "NIFTY 50", step: 50, lot: 75, optSlPts: 15 },
-    "^NSEBANK": { name: "BANK NIFTY", step: 100, lot: 30, optSlPts: 35 },
-    "^BSESN": { name: "SENSEX", step: 100, lot: 20, optSlPts: 40 }
+    "^NSEI": { name: "NIFTY 50", step: 50, lot: 75, optSlPts: 15, spotSl: 35 },
+    "^NSEBANK": { name: "BANK NIFTY", step: 100, lot: 30, optSlPts: 35, spotSl: 90 },
+    "^BSESN": { name: "SENSEX", step: 100, lot: 20, optSlPts: 40, spotSl: 110 }
   };
   const cfg = infoMap[sym];
   document.getElementById('idxLabel').innerText = cfg.name + " SPOT LIVE";
 
-  const tInfo = getTimeAndTheta();
+  const tInfo = updateClockAndSession();
   const sEl = document.getElementById('sessionStatus');
   sEl.innerText = tInfo.status;
   sEl.style.color = tInfo.prime ? "#4ade80" : "#facc15";
@@ -363,7 +390,6 @@ window.processMarketPayload = function(j5, j15) {
     dcEl.innerText = (chgPts >= 0 ? "+" : "") + chgPts.toFixed(2) + " (" + (chgPct >= 0 ? "+" : "") + chgPct.toFixed(2) + "%)";
     dcEl.className = chgPts >= 0 ? "green" : "red";
 
-    // Parse 5m candles
     const ts = r5.timestamp || [];
     const q5 = r5.indicators.quote[0];
     const candles = [];
@@ -373,7 +399,6 @@ window.processMarketPayload = function(j5, j15) {
       }
     }
 
-    // Parse 15m trend (EMA 9 vs EMA 21 on 15m)
     const q15 = r15.indicators.quote[0];
     const closes15 = q15.close.filter(v => v !== null);
     const ema15_9 = calcEMA(closes15, 9).slice(-1)[0];
@@ -416,72 +441,86 @@ window.processMarketPayload = function(j5, j15) {
     document.getElementById('patternDesc').innerText = pat.desc;
     document.getElementById('trend5mVal').innerHTML = pat.bias === "BULL" ? '<span class="green">BUY पॅटर्न ▲</span>' : (pat.bias === "BEAR" ? '<span class="red">SELL पॅटर्न ▼</span>' : '<span class="yellow">प्रतीक्षा करा</span>');
 
+    // Separate CE & PE Strike, Entry, SL, Target 1, Target 2
     const atmStrike = Math.round(price / cfg.step) * cfg.step;
-    const spotSlDist = Math.max(cfg.step * 0.5, Math.abs(orbHigh - orbLow) * 0.35);
+    const ceEntry = Math.max(price, vwap);
+    const peEntry = Math.min(price, vwap);
     const lossRs = cfg.optSlPts * cfg.lot;
-    const gainRs = (cfg.optSlPts * 2) * cfg.lot;
 
-    document.getElementById('optSlLoss').innerText = "-" + cfg.optSlPts + " pts (₹" + lossRs + ")";
-    document.getElementById('optTpGain').innerText = "+" + (cfg.optSlPts * 2) + " pts (₹" + gainRs + ")";
+    document.getElementById('ceTitle').innerText = "📈 " + atmStrike + " CE (CALL) प्लॅन";
+    document.getElementById('ceDetails').innerHTML =
+      "• ब्रेकआउट एन्ट्री: <b>₹" + ceEntry.toFixed(0) + " वर</b><br/>" +
+      "• स्पॉट SL: <span class='red'><b>₹" + (ceEntry - cfg.spotSl).toFixed(0) + "</b></span> (-" + cfg.optSlPts + " opt pts)<br/>" +
+      "• टार्गेट १ (1:1.5): <span class='green'><b>₹" + (ceEntry + cfg.spotSl * 1.5).toFixed(0) + "</b></span><br/>" +
+      "• टार्गेट २ (1:2.2): <span class='green'><b>₹" + (ceEntry + cfg.spotSl * 2.2).toFixed(0) + "</b></span>";
+
+    document.getElementById('peTitle').innerText = "📉 " + atmStrike + " PE (PUT) प्लॅन";
+    document.getElementById('peDetails').innerHTML =
+      "• ब्रेकडाउन एन्ट्री: <b>₹" + peEntry.toFixed(0) + " खाली</b><br/>" +
+      "• स्पॉट SL: <span class='red'><b>₹" + (peEntry + cfg.spotSl).toFixed(0) + "</b></span> (-" + cfg.optSlPts + " opt pts)<br/>" +
+      "• टार्गेट १ (1:1.5): <span class='green'><b>₹" + (peEntry - cfg.spotSl * 1.5).toFixed(0) + "</b></span><br/>" +
+      "• टार्गेट २ (1:2.2): <span class='green'><b>₹" + (peEntry - cfg.spotSl * 2.2).toFixed(0) + "</b></span>";
 
     const sigBox = document.getElementById('signalBox');
     const sigHeader = document.getElementById('sigHeader');
     const sigMain = document.getElementById('sigMain');
     const sigSub = document.getElementById('sigSub');
-    const strikeBadge = document.getElementById('recStrikeBadge');
+
+    let actionAdvice = "";
 
     if (slCount >= 2) {
       sigBox.className = "signal-card sig-wait";
       sigHeader.innerText = "🛑 आजचे २ स्टॉप-लॉस पूर्ण झाले आहेत";
       sigMain.innerText = "ट्रेडिंग बंद करा (DAILY LOCK)";
       sigMain.className = "red";
-      sigSub.innerText = "भांडवल सुरक्षित ठेवण्यासाठी आज नवीन एन्ट्री घेऊ नका.";
-      strikeBadge.innerText = "LOCKED";
-      document.getElementById('spotLevels').innerText = "-- / --";
+      sigSub.innerText = "ओव्हरट्रेडिंग टाळा—भांडवल वाचवण्यासाठी उद्या नवीन सत्रात या.";
+      actionAdvice = "आज तुमचे २ स्टॉप-लॉस झाले आहेत, त्यामुळे सिस्टम बंद ठेवा आणि उद्या सकाळी ९:३० वाजता या.";
     } else if (!tInfo.prime) {
       sigBox.className = "signal-card sig-wait";
-      sigHeader.innerText = "⏳ दुपारचा Theta Decay झोन (11:45 ते 1:30)";
+      sigHeader.innerText = "⏳ दुपारचा साईडवेज / Theta Decay झोन (11:45–1:30)";
       sigMain.innerText = "प्रतीक्षा करा (NO TRADE)";
       sigMain.className = "yellow";
       sigSub.innerText = "१:३० नंतर 5m + 15m दोन्ही जुळल्यावरच एन्ट्री घ्या.";
-      strikeBadge.innerText = "WAIT (1:30 PM)";
-      document.getElementById('spotLevels').innerText = price.toFixed(0) + " / --";
+      actionAdvice = "दुपारी १:३० वाजेपर्यंत कोणतीही खरेदी करू नका; १:३० नंतर किंमत <b>₹" + ceEntry.toFixed(0) + "</b> च्या वर क्लोज झाल्यास <b>" + atmStrike + " CE</b> किंवा <b>₹" + peEntry.toFixed(0) + "</b> खाली गेल्यास <b>" + atmStrike + " PE</b> विचार करा.";
     } else if (pat.bias === "BULL" && trend15 === "BULL" && price > vwap && chgPct > -0.75) {
       sigBox.className = "signal-card sig-long";
       sigHeader.innerText = "✅ 5m पॅटर्न + 15m तेजी + VWAP वर (१००% सिंक)";
       sigMain.innerText = "🚀 BUY " + cfg.name + " " + atmStrike + " CE";
       sigMain.className = "green";
       sigSub.innerText = pat.title + " | १:२ टार्गेटसाठी CE खरेदी करा!";
-      strikeBadge.innerText = atmStrike + " CE (1 Lot)";
-      document.getElementById('spotLevels').innerText = price.toFixed(0) + " / SL " + (price - spotSlDist).toFixed(0);
+      actionAdvice = "आत्ता <b>" + atmStrike + " CE</b> मध्ये १ लॉट एन्ट्री घ्या, ऑप्शन प्रीमियममध्ये <b>-" + cfg.optSlPts + " पॉईंट्स</b> स्टॉप-लॉस लावा आणि टार्गेट १ आल्यावर SL एन्ट्रीवर आणा.";
     } else if (pat.bias === "BEAR" && trend15 === "BEAR" && price < vwap && chgPct < 0.75) {
       sigBox.className = "signal-card sig-short";
       sigHeader.innerText = "✅ 5m पॅटर्न + 15m मंदी + VWAP खाली (१००% सिंक)";
       sigMain.innerText = "📉 BUY " + cfg.name + " " + atmStrike + " PE";
       sigMain.className = "red";
       sigSub.innerText = pat.title + " | १:२ टार्गेटसाठी PE खरेदी करा!";
-      strikeBadge.innerText = atmStrike + " PE (1 Lot)";
-      document.getElementById('spotLevels').innerText = price.toFixed(0) + " / SL " + (price + spotSlDist).toFixed(0);
+      actionAdvice = "आत्ता <b>" + atmStrike + " PE</b> मध्ये १ लॉट एन्ट्री घ्या, ऑप्शन प्रीमियममध्ये <b>-" + cfg.optSlPts + " पॉईंट्स</b> स्टॉप-लॉस लावा आणि टार्गेट १ आल्यावर SL एन्ट्रीवर आणा.";
     } else {
       sigBox.className = "signal-card sig-wait";
       sigHeader.innerText = "🚫 5m आणि 15m एका दिशेने जुळलेले नाहीत";
       sigMain.innerText = "प्रतीक्षा करा (NO TRADE)";
       sigMain.className = "yellow";
       sigSub.innerText = "15m ट्रेंड (" + trend15 + ") आणि 5m पॅटर्न (" + pat.bias + ") एकाच बाजूला येण्याची वाट पहा.";
-      strikeBadge.innerText = "ATM: " + atmStrike;
-      document.getElementById('spotLevels').innerText = price.toFixed(0) + " / Wait";
+      actionAdvice = "सध्या 15m आणि 5m मध्ये विरोधाभास आहे—कॅपिटल <b>₹" + cap + "</b> सुरक्षित ठेवण्यासाठी घाईने ट्रेड घेऊ नका.";
     }
 
-    document.getElementById('riskAdvice').innerHTML =
-      "• तुमचे भांडवल <b>₹" + cap + "</b> | १ लॉट रिस्क: <b>₹" + lossRs + "</b> (" + Math.round((lossRs / cap) * 100) + "% कॅपिटल).<br/>" +
-      "• नियम: 15m ट्रेंड आणि 5m पॅटर्न दोन्ही हिरवे/लाल झाल्यावरच <b>CE किंवा PE</b> घ्या.";
-
-    document.getElementById('statusBadge').innerText = "● LIVE " + new Date().toTimeString().slice(3,8);
+    document.getElementById('safeGuideText').innerHTML =
+      "• <b>आत्ता काय करावं:</b> " + actionAdvice + "<br/>" +
+      "• <b>कॅपिटल व रिस्क:</b> तुमच्या <b>₹" + cap + "</b> भांडवलावर १ लॉट (" + cfg.lot + " qty) मध्ये कमाल <b>-" + cfg.optSlPts + " pts (₹" + lossRs + ")</b> स्टॉप-लॉस ठेवा.<br/>" +
+      "• <b>गोल्डन रूल:</b> १:१.५ टार्गेट हिट होताच स्टॉप-लॉस तुमच्या खरेदी किमतीवर (Cost-to-Cost) आणा, म्हणजे तोटा अशक्य होईल.";
   } catch (e) {}
 };
 
-setTimeout(requestScan, 800);
-setInterval(requestScan, 14000);
+setInterval(() => {
+  updateClockAndSession();
+  if (autoRefresh) {
+    tickCounter++;
+    if (tickCounter % 10 === 0) requestScan(); // Fetch fresh API every 5s while ticking 0.5s UI
+  }
+}, 500);
+
+setTimeout(requestScan, 700);
 </script>
 </body>
 </html>
@@ -494,8 +533,8 @@ export default function App() {
     try {
       const headers = { 'User-Agent': 'Mozilla/5.0' };
       const [r5, r15] = await Promise.all([
-        fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=5m&range=5d`, { headers }),
-        fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=15m&range=5d`, { headers })
+        fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=5m&range=5d&_t=${Date.now()}`, { headers }),
+        fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=15m&range=5d&_t=${Date.now()}`, { headers })
       ]);
       const j5 = await r5.json();
       const j15 = await r15.json();
@@ -507,7 +546,7 @@ export default function App() {
   };
 
   useEffect(() => {
-    const t = setTimeout(() => fetchIndianMarket('^NSEI'), 1200);
+    const t = setTimeout(() => fetchIndianMarket('^NSEI'), 1000);
     return () => clearTimeout(t);
   }, []);
 
