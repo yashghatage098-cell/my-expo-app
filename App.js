@@ -223,12 +223,25 @@ async function scanMarket() {
   tgEl.style.color = tInfo.ok ? "#4ade80" : "#facc15";
 
   try {
-    const [res5, res15] = await Promise.all([
-      fetch("https://query1.finance.yahoo.com/v8/finance/chart/" + encodeURIComponent(sym) + "?interval=" + tf + "&range=5d"),
-      fetch("https://query1.finance.yahoo.com/v8/finance/chart/" + encodeURIComponent(sym) + "?interval=15m&range=5d")
-    ]);
-    const j5 = await res5.json();
-    const j15 = await res15.json();
+    async function fetchYahoo(interval) {
+      const yUrl = "https://query2.finance.yahoo.com/v8/finance/chart/" + encodeURIComponent(sym) + "?interval=" + interval + "&range=5d&_t=" + Date.now();
+      const urls = [
+        yUrl,
+        "https://api.allorigins.win/raw?url=" + encodeURIComponent(yUrl),
+        "https://corsproxy.io/?" + encodeURIComponent(yUrl)
+      ];
+      for (const u of urls) {
+        try {
+          const r = await fetch(u);
+          if (r.ok) {
+            const d = await r.json();
+            if (d && d.chart && d.chart.result) return d;
+          }
+        } catch (err) {}
+      }
+      throw new Error("All endpoints failed");
+    }
+    const [j5, j15] = await Promise.all([fetchYahoo(tf), fetchYahoo("15m")]);
 
     const r5 = j5.chart.result[0];
     const r15 = j15.chart.result[0];
