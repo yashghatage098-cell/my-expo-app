@@ -7,10 +7,10 @@ const HTML_CONTENT = `<!DOCTYPE html>
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>YASH ANALYZER Pro v6.1</title>
+<title>YASH ANALYZER Pro v6.2</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-  body { background: #070c16; color: #f8fafc; padding: 10px; padding-bottom: 50px; }
+  body { background: #070c16; color: #f8fafc; padding: 10px; padding-bottom: 55px; }
   .header { text-align: center; padding: 8px 4px; margin-bottom: 8px; }
   .title { font-size: 18px; font-weight: 900; color: #38bdf8; }
   .subtitle { font-size: 10px; color: #94a3b8; margin-top: 2px; }
@@ -38,7 +38,7 @@ const HTML_CONTENT = `<!DOCTYPE html>
   canvas { width: 100%; height: 185px; display: block; background: #070c16; border-radius: 8px; }
   .legend { display: flex; justify-content: space-around; font-size: 10px; font-weight: 800; margin-top: 6px; }
   .calc-box { background: #0f172a; border: 1.5px solid #facc15; border-radius: 11px; padding: 11px; margin-bottom: 10px; }
-  .prem-input { width: 100%; background: #1e293b; color: #facc15; border: 1.5px solid #facc15; border-radius: 8px; padding: 9px; font-size: 16px; font-weight: 900; margin-top: 5px; }
+  .prem-input { width: 100%; background: #1e293b; color: #facc15; border: 1.5px solid #facc15; border-radius: 8px; padding: 9px; font-size: 17px; font-weight: 900; margin-top: 6px; outline: none; }
   .ce-card { background: #052e16; border: 1.5px solid #22c55e; border-radius: 11px; padding: 12px; margin-bottom: 10px; }
   .pe-card { background: #450a0a; border: 1.5px solid #ef4444; border-radius: 11px; padding: 12px; margin-bottom: 10px; }
   .green { color: #4ade80; }
@@ -79,7 +79,7 @@ const HTML_CONTENT = `<!DOCTYPE html>
     <div class="grid2">
       <div class="card">
         <label>१. इंडेक्स निवडा</label>
-        <select id="indexSym" onchange="requestScan(); calcOptionLevels();">
+        <select id="indexSym" onchange="onIndexChange()">
           <option value="^NSEI" selected>NIFTY 50</option>
           <option value="^NSEBANK">BANK NIFTY</option>
           <option value="^BSESN">SENSEX</option>
@@ -87,7 +87,7 @@ const HTML_CONTENT = `<!DOCTYPE html>
       </div>
       <div class="card">
         <label>२. एन्ट्री टाईमफ्रेम</label>
-        <select id="tf" onchange="requestScan(); calcOptionLevels();">
+        <select id="tf" onchange="requestScan()">
           <option value="5m" selected>५ मिनिटे (15m Sync)</option>
           <option value="15m">१५ मिनिटे (Intraday)</option>
         </select>
@@ -145,15 +145,6 @@ const HTML_CONTENT = `<!DOCTYPE html>
   </div>
 
   <div class="section" id="tab2">
-    <div class="card" style="margin-bottom:10px;border-color:#38bdf8;">
-      <div style="font-size:13px;font-weight:900;color:#38bdf8;">💰 ₹15,000 → ₹30,000 टार्गेट नियम (Daily ₹1,000 Safe)</div>
-      <div style="font-size:12px;color:#cbd5e1;margin-top:5px;line-height:1.55;">
-        • <b>पोझिशन साईझ:</b> फक्त <b>१ लॉट</b> वापरा (उरलेले पैसे खात्यात सुरक्षित ठेवा).<br/>
-        • <b>रोजचं ध्येय:</b> ऑप्शनमध्ये <b>+15 ते +20 पॉईंट्स</b> मिळाले की <b>₹1,000+</b> बुक करा.<br/>
-        • <b>कमाल तोटा (SL):</b> एका ट्रेडमध्ये जास्तीत जास्त <b>-12 ते -14 pts</b> SL; दिवसात २ SL झाले तर ट्रेड बंद!
-      </div>
-    </div>
-
     <div class="calc-box">
       <div style="font-size:13px;font-weight:900;color:#facc15;">🧮 ऑप्शन प्रीमियम कॅल्क्युलेटर (तुमची खरेदी किंमत टाका)</div>
       <div style="font-size:11px;color:#cbd5e1;margin-top:2px;">तुम्ही कोणताही CE किंवा PE ज्या किमतीला विकत घेणार आहात ती किंमत खाली टाका:</div>
@@ -197,6 +188,7 @@ function switchTab(n) {
     if (sec) sec.className = (i === n) ? 'section active' : 'section';
     if (btn) btn.className = (i === n) ? 'tab-btn active' : 'tab-btn';
   }
+  if (n === 2) calcOptionLevels();
 }
 
 function toggleAuto() {
@@ -214,6 +206,45 @@ function toggleAuto() {
     lbl.innerText = '🔴 ऑटो-रिफ्रेश बंद';
     lbl.style.color = '#f87171';
   }
+}
+
+function onIndexChange() {
+  calcOptionLevels();
+  requestScan();
+}
+
+function calcOptionLevels() {
+  var symEl = document.getElementById('indexSym');
+  var buyEl = document.getElementById('optBuyPrice');
+  var out = document.getElementById('optCalcResult');
+  if (!out || !symEl || !buyEl) return;
+
+  var sym = symEl.value;
+  var buy = parseFloat(buyEl.value);
+  if (!buy || buy <= 0) {
+    out.innerHTML = '<span style="color:#94a3b8;">वर ऑप्शनची खरेदी किंमत टाका (उदा. 110)...</span>';
+    return;
+  }
+
+  var map = {
+    '^NSEI': { name: 'NIFTY 50', lot: 75, sl: 14, t1: 18, t2: 28 },
+    '^NSEBANK': { name: 'BANK NIFTY', lot: 30, sl: 32, t1: 45, t2: 70 },
+    '^BSESN': { name: 'SENSEX', lot: 20, sl: 38, t1: 55, t2: 85 }
+  };
+  var c = map[sym] || map['^NSEI'];
+  var slPrice = Math.max(1, buy - c.sl);
+  var t1Price = buy + c.t1;
+  var t2Price = buy + c.t2;
+  var lossRs = Math.round((buy - slPrice) * c.lot);
+  var prof1Rs = Math.round(c.t1 * c.lot);
+  var prof2Rs = Math.round(c.t2 * c.lot);
+  var marginReq = Math.round(buy * c.lot);
+
+  out.innerHTML =
+    '• <b>' + c.name + ' (1 Lot = ' + c.lot + ' qty)</b> | लागणारे पैसे: <b>₹' + marginReq + '</b><br/>' +
+    '• 🛑 <b>Stop Loss (SL):</b> <span class="red"><b>₹' + slPrice.toFixed(1) + '</b></span> (-' + c.sl + ' pts | तोटा: <b>-₹' + lossRs + '</b>)<br/>' +
+    '• ✅ <b>Target 1 (Safe):</b> <span class="green"><b>₹' + t1Price.toFixed(1) + '</b></span> (+' + c.t1 + ' pts | नफा: <b>+₹' + prof1Rs + '</b>)<br/>' +
+    '• 🚀 <b>Target 2 (Big):</b> <span class="green"><b>₹' + t2Price.toFixed(1) + '</b></span> (+' + c.t2 + ' pts | नफा: <b>+₹' + prof2Rs + '</b>)';
 }
 
 function requestScan() {
@@ -334,9 +365,9 @@ function addDiaryLog(strike, ent, tp, sl) {
 window.processMarketPayload = function(j5, j15) {
   var sym = document.getElementById('indexSym').value;
   var cfgMap = {
-    '^NSEI': { name: 'NIFTY 50', step: 50, lot: 75, optSl: 14, optTp: 22, spotSl: 35 },
-    '^NSEBANK': { name: 'BANK NIFTY', step: 100, lot: 30, optSl: 32, optTp: 50, spotSl: 90 },
-    '^BSESN': { name: 'SENSEX', step: 100, lot: 20, optSl: 38, optTp: 60, spotSl: 110 }
+    '^NSEI': { name: 'NIFTY 50', step: 50, lot: 75, optSl: 14, optTp: 18, spotSl: 35 },
+    '^NSEBANK': { name: 'BANK NIFTY', step: 100, lot: 30, optSl: 32, optTp: 45, spotSl: 90 },
+    '^BSESN': { name: 'SENSEX', step: 100, lot: 20, optSl: 38, optTp: 55, spotSl: 110 }
   };
   var cfg = cfgMap[sym];
   document.getElementById('idxTitle').innerText = cfg.name;
@@ -435,7 +466,7 @@ window.processMarketPayload = function(j5, j15) {
       sigHeader.innerText = '✅ पक्का सिग्नल (15m + 5m + VWAP + SuperTrend)';
       sigMain.innerText = '▲ संस्थात्मक तेजी (' + atm + ' CE खरेदी)';
       sigMain.className = 'green';
-      sigSub.innerText = 'अचूकता: 90% | 1 Lot मध्ये +15 pts (₹1,000+) टार्गेट';
+      sigSub.innerText = 'अचूकता: 90% | 1 Lot मध्ये +18 pts (₹1,000+) टार्गेट';
       planText = '<b>' + atm + ' CE खरेदी करा (1 Lot).</b> स्पॉट टार्गेट १: <b>₹' + (price + cfg.spotSl * 1.5).toFixed(0) + '</b>, स्टॉप लॉस: <b>₹' + (price - cfg.spotSl).toFixed(0) + '</b> (-' + cfg.optSl + ' option pts).';
       addDiaryLog(cfg.name + ' ' + atm + ' CE', price, price + cfg.spotSl * 1.5, price - cfg.spotSl);
     } else if (bear15 && !stBull && price < vwap && ema9 < ema21 && adx >= 22 && rsi <= 50 && rsi >= 32 && patBias !== 'BULL' && chgPct < 0.75) {
@@ -443,7 +474,7 @@ window.processMarketPayload = function(j5, j15) {
       sigHeader.innerText = '✅ पक्का सिग्नल (15m + 5m + VWAP + SuperTrend)';
       sigMain.innerText = '▼ संस्थात्मक मंदी (' + atm + ' PE खरेदी)';
       sigMain.className = 'red';
-      sigSub.innerText = 'अचूकता: 90% | 1 Lot मध्ये +15 pts (₹1,000+) टार्गेट';
+      sigSub.innerText = 'अचूकता: 90% | 1 Lot मध्ये +18 pts (₹1,000+) टार्गेट';
       planText = '<b>' + atm + ' PE खरेदी करा (1 Lot).</b> स्पॉट टार्गेट १: <b>₹' + (price - cfg.spotSl * 1.5).toFixed(0) + '</b>, स्टॉप लॉस: <b>₹' + (price + cfg.spotSl).toFixed(0) + '</b> (-' + cfg.optSl + ' option pts).';
       addDiaryLog(cfg.name + ' ' + atm + ' PE', price, price - cfg.spotSl * 1.5, price + cfg.spotSl);
     } else {
@@ -478,6 +509,8 @@ window.processMarketPayload = function(j5, j15) {
   } catch (e) {}
 };
 
+calcOptionLevels();
+
 setInterval(function() {
   var now = new Date();
   var ist = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
@@ -488,36 +521,6 @@ setInterval(function() {
   }
 }, 500);
 
-function calcOptionLevels() {
-  var sym = document.getElementById("indexSym").value;
-  var buy = parseFloat(document.getElementById("optBuyPrice").value);
-  var out = document.getElementById("optCalcResult");
-  if (!out) return;
-  if (!buy || buy <= 0) {
-    out.innerHTML = "<span style=\"color:#94a3b8;\">वर ऑप्शनची खरेदी किंमत टाका (उदा. 110)...</span>";
-    return;
-  }
-  var map = {
-    "^NSEI": { name: "NIFTY 50", lot: 75, sl: 14, t1: 18, t2: 28 },
-    "^NSEBANK": { name: "BANK NIFTY", lot: 30, sl: 32, t1: 45, t2: 70 },
-    "^BSESN": { name: "SENSEX", lot: 20, sl: 38, t1: 55, t2: 85 }
-  };
-  var c = map[sym] || map["^NSEI"];
-  var slPrice = Math.max(1, buy - c.sl);
-  var t1Price = buy + c.t1;
-  var t2Price = buy + c.t2;
-  var lossRs = Math.round((buy - slPrice) * c.lot);
-  var prof1Rs = Math.round(c.t1 * c.lot);
-  var prof2Rs = Math.round(c.t2 * c.lot);
-  var marginReq = Math.round(buy * c.lot);
-
-  out.innerHTML =
-    "• <b>" + c.name + " (1 Lot = " + c.lot + " qty)</b> | लागणारे पैसे: <b>₹" + marginReq + "</b><br/>" +
-    "• 🛑 <b>Stop Loss (SL):</b> <span class=\"red\"><b>₹" + slPrice.toFixed(1) + "</b></span> (-" + c.sl + " pts | तोटा: <b>-₹" + lossRs + "</b>)<br/>" +
-    "• ✅ <b>Target 1 (Safe):</b> <span class=\"green\"><b>₹" + t1Price.toFixed(1) + "</b></span> (+" + c.t1 + " pts | नफा: <b>+₹" + prof1Rs + "</b>)<br/>" +
-    "• 🚀 <b>Target 2 (Big):</b> <span class=\"green\"><b>₹" + t2Price.toFixed(1) + "</b></span> (+" + c.t2 + " pts | नफा: <b>+₹" + prof2Rs + "</b>)";
-}
-calcOptionLevels();
 setTimeout(requestScan, 600);
 </script>
 </body>
