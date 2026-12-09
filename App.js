@@ -37,6 +37,8 @@ const HTML_CONTENT = `<!DOCTYPE html>
   .chart-card { background: #0b1220; border: 1px solid #1e293b; border-radius: 12px; padding: 9px; margin-bottom: 8px; }
   canvas { width: 100%; height: 185px; display: block; background: #070c16; border-radius: 8px; }
   .legend { display: flex; justify-content: space-around; font-size: 10px; font-weight: 800; margin-top: 6px; }
+  .calc-box { background: #0f172a; border: 1.5px solid #facc15; border-radius: 11px; padding: 11px; margin-bottom: 10px; }
+  .prem-input { width: 100%; background: #1e293b; color: #facc15; border: 1.5px solid #facc15; border-radius: 8px; padding: 9px; font-size: 16px; font-weight: 900; margin-top: 5px; }
   .ce-card { background: #052e16; border: 1.5px solid #22c55e; border-radius: 11px; padding: 12px; margin-bottom: 10px; }
   .pe-card { background: #450a0a; border: 1.5px solid #ef4444; border-radius: 11px; padding: 12px; margin-bottom: 10px; }
   .green { color: #4ade80; }
@@ -77,7 +79,7 @@ const HTML_CONTENT = `<!DOCTYPE html>
     <div class="grid2">
       <div class="card">
         <label>१. इंडेक्स निवडा</label>
-        <select id="indexSym" onchange="requestScan()">
+        <select id="indexSym" onchange="requestScan(); calcOptionLevels();">
           <option value="^NSEI" selected>NIFTY 50</option>
           <option value="^NSEBANK">BANK NIFTY</option>
           <option value="^BSESN">SENSEX</option>
@@ -85,7 +87,7 @@ const HTML_CONTENT = `<!DOCTYPE html>
       </div>
       <div class="card">
         <label>२. एन्ट्री टाईमफ्रेम</label>
-        <select id="tf" onchange="requestScan()">
+        <select id="tf" onchange="requestScan(); calcOptionLevels();">
           <option value="5m" selected>५ मिनिटे (15m Sync)</option>
           <option value="15m">१५ मिनिटे (Intraday)</option>
         </select>
@@ -150,6 +152,13 @@ const HTML_CONTENT = `<!DOCTYPE html>
         • <b>रोजचं ध्येय:</b> ऑप्शनमध्ये <b>+15 ते +20 पॉईंट्स</b> मिळाले की <b>₹1,000+</b> बुक करा.<br/>
         • <b>कमाल तोटा (SL):</b> एका ट्रेडमध्ये जास्तीत जास्त <b>-12 ते -14 pts</b> SL; दिवसात २ SL झाले तर ट्रेड बंद!
       </div>
+    </div>
+
+    <div class="calc-box">
+      <div style="font-size:13px;font-weight:900;color:#facc15;">🧮 ऑप्शन प्रीमियम कॅल्क्युलेटर (तुमची खरेदी किंमत टाका)</div>
+      <div style="font-size:11px;color:#cbd5e1;margin-top:2px;">तुम्ही कोणताही CE किंवा PE ज्या किमतीला विकत घेणार आहात ती किंमत खाली टाका:</div>
+      <input type="number" id="optBuyPrice" class="prem-input" placeholder="उदा. 110" value="110" oninput="calcOptionLevels()" />
+      <div id="optCalcResult" style="margin-top:8px;font-size:12px;line-height:1.65;color:#f8fafc;"></div>
     </div>
 
     <div class="ce-card">
@@ -479,6 +488,36 @@ setInterval(function() {
   }
 }, 500);
 
+function calcOptionLevels() {
+  var sym = document.getElementById("indexSym").value;
+  var buy = parseFloat(document.getElementById("optBuyPrice").value);
+  var out = document.getElementById("optCalcResult");
+  if (!out) return;
+  if (!buy || buy <= 0) {
+    out.innerHTML = "<span style=\"color:#94a3b8;\">वर ऑप्शनची खरेदी किंमत टाका (उदा. 110)...</span>";
+    return;
+  }
+  var map = {
+    "^NSEI": { name: "NIFTY 50", lot: 75, sl: 14, t1: 18, t2: 28 },
+    "^NSEBANK": { name: "BANK NIFTY", lot: 30, sl: 32, t1: 45, t2: 70 },
+    "^BSESN": { name: "SENSEX", lot: 20, sl: 38, t1: 55, t2: 85 }
+  };
+  var c = map[sym] || map["^NSEI"];
+  var slPrice = Math.max(1, buy - c.sl);
+  var t1Price = buy + c.t1;
+  var t2Price = buy + c.t2;
+  var lossRs = Math.round((buy - slPrice) * c.lot);
+  var prof1Rs = Math.round(c.t1 * c.lot);
+  var prof2Rs = Math.round(c.t2 * c.lot);
+  var marginReq = Math.round(buy * c.lot);
+
+  out.innerHTML =
+    "• <b>" + c.name + " (1 Lot = " + c.lot + " qty)</b> | लागणारे पैसे: <b>₹" + marginReq + "</b><br/>" +
+    "• 🛑 <b>Stop Loss (SL):</b> <span class=\"red\"><b>₹" + slPrice.toFixed(1) + "</b></span> (-" + c.sl + " pts | तोटा: <b>-₹" + lossRs + "</b>)<br/>" +
+    "• ✅ <b>Target 1 (Safe):</b> <span class=\"green\"><b>₹" + t1Price.toFixed(1) + "</b></span> (+" + c.t1 + " pts | नफा: <b>+₹" + prof1Rs + "</b>)<br/>" +
+    "• 🚀 <b>Target 2 (Big):</b> <span class=\"green\"><b>₹" + t2Price.toFixed(1) + "</b></span> (+" + c.t2 + " pts | नफा: <b>+₹" + prof2Rs + "</b>)";
+}
+calcOptionLevels();
 setTimeout(requestScan, 600);
 </script>
 </body>
