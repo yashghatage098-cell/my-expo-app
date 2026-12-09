@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef, useEffect } from 'react';
 import { SafeAreaView, StatusBar, StyleSheet } from 'react-native';
 import { WebView } from 'react-native-webview';
 
@@ -39,15 +39,15 @@ const HTML_CONTENT = `
   <div class="header">
     <div>
       <div class="title">⚡ YASH NIFTY PRO v2</div>
-      <div style="font-size:11px;color:#94a3b8;">Gap-Up Guard + MaxPain Trap Lock + 13-Layer</div>
+      <div style="font-size:11px;color:#94a3b8;">Native Live Feed + Gap-Up Guard + Trap Lock</div>
     </div>
-    <div class="badge" id="statusBadge">● LIVE 14s</div>
+    <div class="badge" id="statusBadge">● LIVE</div>
   </div>
 
   <div class="grid2">
     <div class="card">
       <label>१. इंडेक्स निवडा</label>
-      <select id="indexSym" onchange="scanMarket()">
+      <select id="indexSym" onchange="requestNativeScan()">
         <option value="^NSEI" selected>NIFTY 50</option>
         <option value="^NSEBANK">BANK NIFTY</option>
         <option value="^BSESN">SENSEX</option>
@@ -55,7 +55,7 @@ const HTML_CONTENT = `
     </div>
     <div class="card">
       <label>२. एन्ट्री टाईमफ्रेम</label>
-      <select id="tf" onchange="scanMarket()">
+      <select id="tf" onchange="requestNativeScan()">
         <option value="5m" selected>५ मिनिटे (15m Sync)</option>
         <option value="15m">१५ मिनिटे (Intraday)</option>
       </select>
@@ -65,11 +65,11 @@ const HTML_CONTENT = `
   <div class="grid2">
     <div class="card">
       <label>३. तुमचे भांडवल (₹ INR)</label>
-      <input type="number" id="capital" value="5000" onchange="scanMarket()" />
+      <input type="number" id="capital" value="5000" onchange="requestNativeScan()" />
     </div>
     <div class="card">
       <label>४. आजचे स्टॉप-लॉस (Max 2)</label>
-      <select id="slCount" onchange="scanMarket()">
+      <select id="slCount" onchange="requestNativeScan()">
         <option value="0" selected>0 SL Hit (Active)</option>
         <option value="1">1 SL Hit (Careful)</option>
         <option value="2">2 SL Hit (Stop Today)</option>
@@ -96,7 +96,7 @@ const HTML_CONTENT = `
     <div style="font-size:12px;color:#fde047;" id="sigSub">डेटा लोड होत आहे...</div>
   </div>
 
-  <div class="card" style="margin-bottom:10px;border-color:#38bdf8;text-align:center;" id="strikeCard">
+  <div class="card" style="margin-bottom:10px;border-color:#38bdf8;text-align:center;">
     <label>🎯 सर्वोत्तम शिफारस स्ट्राईक (ATM)</label>
     <div style="font-size:16px;font-weight:900;color:#38bdf8;" id="strikeRec">प्रतीक्षा करा (No Trade)</div>
   </div>
@@ -151,7 +151,7 @@ const HTML_CONTENT = `
     🧠 <b>संस्थात्मक विश्लेषण:</b> मार्केट डेटा तपासत आहे...
   </div>
 
-  <button class="btn" onclick="scanMarket()">🔄 आत्ताच लाईव्ह रिफ्रेश करा</button>
+  <button class="btn" onclick="requestNativeScan()">🔄 आत्ताच लाईव्ह रिफ्रेश करा</button>
 
 <script>
 function calcEMA(arr, period) {
@@ -206,9 +206,16 @@ function checkMarketTime() {
   return { ok: false, text: "⚠️ साईडवेज / ऑफ-पीक वेळ" };
 }
 
-async function scanMarket() {
+function requestNativeScan() {
   const sym = document.getElementById('indexSym').value;
   const tf = document.getElementById('tf').value;
+  if (window.ReactNativeWebView) {
+    window.ReactNativeWebView.postMessage(JSON.stringify({ sym, tf }));
+  }
+}
+
+window.processMarketPayload = function(j5, j15) {
+  const sym = document.getElementById('indexSym').value;
   const cap = parseFloat(document.getElementById('capital').value) || 5000;
   const slCount = parseInt(document.getElementById('slCount').value) || 0;
   const nameMap = { "^NSEI": "NIFTY 50", "^NSEBANK": "BANK NIFTY", "^BSESN": "SENSEX" };
@@ -223,26 +230,6 @@ async function scanMarket() {
   tgEl.style.color = tInfo.ok ? "#4ade80" : "#facc15";
 
   try {
-    async function fetchYahoo(interval) {
-      const yUrl = "https://query2.finance.yahoo.com/v8/finance/chart/" + encodeURIComponent(sym) + "?interval=" + interval + "&range=5d&_t=" + Date.now();
-      const urls = [
-        yUrl,
-        "https://api.allorigins.win/raw?url=" + encodeURIComponent(yUrl),
-        "https://corsproxy.io/?" + encodeURIComponent(yUrl)
-      ];
-      for (const u of urls) {
-        try {
-          const r = await fetch(u);
-          if (r.ok) {
-            const d = await r.json();
-            if (d && d.chart && d.chart.result) return d;
-          }
-        } catch (err) {}
-      }
-      throw new Error("All endpoints failed");
-    }
-    const [j5, j15] = await Promise.all([fetchYahoo(tf), fetchYahoo("15m")]);
-
     const r5 = j5.chart.result[0];
     const r15 = j15.chart.result[0];
     const meta = r5.meta;
@@ -292,9 +279,7 @@ async function scanMarket() {
 
     const step = stepMap[sym];
     const atmStrike = Math.round(price / step) * step;
-    const distFromPP = Math.abs(price - pp);
-    const distFromATM = Math.abs(price - atmStrike);
-    const isNearTrap = distFromPP < (step * 0.45) && distFromATM < (step * 0.35);
+    const isNearTrap = Math.abs(price - pp) < (step * 0.45) && Math.abs(price - atmStrike) < (step * 0.35);
 
     const isBull15 = ema15_9 > ema15_21 && closes15[closes15.length - 1] > ema15_21;
     const isBear15 = ema15_9 < ema15_21 && closes15[closes15.length - 1] < ema15_21;
@@ -390,20 +375,54 @@ async function scanMarket() {
       "• नियम: +0.70% पेक्षा जास्त Gap-Up असल्यास PE टाळा; PP जवळ Sideway Trap पासून सावध राहा.";
     document.getElementById('statusBadge').innerText = "● LIVE " + new Date().toTimeString().slice(3,8);
   } catch (e) {}
-}
+};
 
-scanMarket();
-setInterval(scanMarket, 14000);
+setTimeout(requestNativeScan, 800);
+setInterval(requestNativeScan, 14000);
 </script>
 </body>
 </html>
 `;
 
 export default function App() {
+  const webRef = useRef(null);
+
+  const fetchNativeMarket = async (sym = '^NSEI', tf = '5m') => {
+    try {
+      const headers = { 'User-Agent': 'Mozilla/5.0' };
+      const [r5, r15] = await Promise.all([
+        fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=${tf}&range=5d`, { headers }),
+        fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=15m&range=5d`, { headers })
+      ]);
+      const j5 = await r5.json();
+      const j15 = await r15.json();
+      if (webRef.current && j5?.chart?.result && j15?.chart?.result) {
+        const js = `window.processMarketPayload(${JSON.stringify(j5)}, ${JSON.stringify(j15)}); true;`;
+        webRef.current.injectJavaScript(js);
+      }
+    } catch (e) {}
+  };
+
+  useEffect(() => {
+    const t = setTimeout(() => fetchNativeMarket('^NSEI', '5m'), 1500);
+    return () => clearTimeout(t);
+  }, []);
+
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor="#070d19" />
-      <WebView originWhitelist={['*']} source={{ html: HTML_CONTENT }} style={styles.webview} />
+      <WebView
+        ref={webRef}
+        originWhitelist={['*']}
+        source={{ html: HTML_CONTENT }}
+        style={styles.webview}
+        onMessage={(event) => {
+          try {
+            const { sym, tf } = JSON.parse(event.nativeEvent.data);
+            fetchNativeMarket(sym, tf);
+          } catch (e) {}
+        }}
+      />
     </SafeAreaView>
   );
 }
