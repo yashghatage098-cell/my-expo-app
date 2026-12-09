@@ -449,7 +449,7 @@ function addDiaryLog(strike, ent, tp, sl) {
   if (diaryLogs.length && diaryLogs[0].strike === strike) return;
   diaryLogs.unshift({ t, strike, ent: ent.toFixed(0), tp: tp.toFixed(0), sl: sl.toFixed(0) });
   document.getElementById('diaryList').innerHTML = diaryLogs.slice(0, 10).map(d =>
-    `<div class="diary-item"><b>⏰ ${d.t} — ${d.strike}</b><br/>एन्ट्री: ₹${d.ent} | टार्गेट: <span class="green">₹${d.tp}</span> | SL: <span class="red">₹${d.sl}</span></div>`
+    "<div class=\"diary-item\"><b>⏰ " + d.t + " — " + d.strike + "</b><br/>एन्ट्री: ₹" + d.ent + " | टार्गेट: <span class=\"green\">₹" + d.tp + "</span> | SL: <span class=\"red\">₹" + d.sl + "</span></div>"
   ).join('');
 }
 
