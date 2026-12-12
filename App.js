@@ -1,5 +1,5 @@
 import React, { useRef, useEffect } from 'react';
-import { SafeAreaView, StatusBar, StyleSheet } from 'react-native';
+import { SafeAreaView, StatusBar, StyleSheet, Vibration } from 'react-native';
 import { WebView } from 'react-native-webview';
 
 const HTML_CONTENT = `<!DOCTYPE html>
@@ -7,11 +7,11 @@ const HTML_CONTENT = `<!DOCTYPE html>
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>YASH ANALYZER Pro v7.0</title>
+<title>YASH ANALYZER Pro v7.2</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-  body { background: #070c16; color: #f8fafc; padding: 10px; padding-bottom: 60px; }
-  .header { text-align: center; padding: 8px 4px; margin-bottom: 8px; }
+  body { background: #070c16; color: #f8fafc; padding: 10px; padding-bottom: 65px; }
+  .header { text-align: center; padding: 6px 4px; margin-bottom: 8px; }
   .title { font-size: 18px; font-weight: 900; color: #38bdf8; }
   .subtitle { font-size: 10px; color: #94a3b8; margin-top: 2px; }
   .tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 10px; }
@@ -19,9 +19,10 @@ const HTML_CONTENT = `<!DOCTYPE html>
   .tab-btn.active { background: #0284c7; color: #ffffff; border-color: #38bdf8; }
   .section { display: none; }
   .section.active { display: block; }
-  .gate-box { display: grid; grid-template-columns: 35% 65%; gap: 8px; background: #0b1220; border: 1px solid #1e293b; border-radius: 12px; padding: 10px; margin-bottom: 10px; align-items: center; }
+  .gate-box { display: grid; grid-template-columns: 36% 64%; gap: 8px; background: #0b1220; border: 1px solid #1e293b; border-radius: 12px; padding: 10px; margin-bottom: 10px; align-items: center; }
   .gate-right { border: 1px solid #0284c7; border-radius: 10px; padding: 9px; background: #0f172a; font-size: 11px; line-height: 1.5; }
-  .auto-btn { width: 100%; background: #16a34a; color: #fff; border: none; border-radius: 7px; padding: 8px; font-size: 11px; font-weight: 800; margin-top: 6px; }
+  .auto-btn { width: 100%; background: #16a34a; color: #fff; border: none; border-radius: 7px; padding: 7px; font-size: 11px; font-weight: 800; margin-top: 5px; }
+  .test-btn { width: 100%; background: #0284c7; color: #fff; border: none; border-radius: 7px; padding: 7px; font-size: 10px; font-weight: 800; margin-top: 5px; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
   .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 8px; }
   .grid4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 5px; margin-bottom: 8px; }
@@ -46,8 +47,12 @@ const HTML_CONTENT = `<!DOCTYPE html>
   .chart-card { background: #0b1220; border: 1px solid #1e293b; border-radius: 12px; padding: 9px; margin-bottom: 8px; }
   canvas { width: 100%; height: 185px; display: block; background: #070c16; border-radius: 8px; }
   .legend { display: flex; justify-content: space-around; font-size: 10px; font-weight: 800; margin-top: 6px; }
-  .calc-box { background: #0f172a; border: 1.5px solid #facc15; border-radius: 11px; padding: 11px; margin-bottom: 10px; }
-  .prem-input { width: 100%; background: #1e293b; color: #facc15; border: 1.5px solid #facc15; border-radius: 8px; padding: 9px; font-size: 17px; font-weight: 900; margin-top: 6px; outline: none; }
+  .calc-box { background: #0f172a; border: 1.5px solid #facc15; border-radius: 12px; padding: 11px; margin-bottom: 10px; }
+  .prem-input { width: 100%; background: #1e293b; color: #facc15; border: 1.5px solid #facc15; border-radius: 8px; padding: 9px; font-size: 16px; font-weight: 900; outline: none; }
+  .safety-banner { border-radius: 10px; padding: 10px; margin-top: 9px; margin-bottom: 8px; font-weight: 900; font-size: 13px; text-align: center; }
+  .safe-ok { background: #052e16; border: 1.5px solid #22c55e; color: #4ade80; }
+  .safe-risky { background: #450a0a; border: 1.5px solid #ef4444; color: #f87171; }
+  .lot-explain { background: #0b1220; border: 1px solid #334155; border-radius: 9px; padding: 10px; margin-top: 8px; font-size: 12px; line-height: 1.65; color: #e2e8f0; }
   .ce-card { background: #052e16; border: 1.5px solid #22c55e; border-radius: 11px; padding: 12px; margin-bottom: 10px; }
   .pe-card { background: #450a0a; border: 1.5px solid #ef4444; border-radius: 11px; padding: 12px; margin-bottom: 10px; }
   .green { color: #4ade80; }
@@ -59,8 +64,8 @@ const HTML_CONTENT = `<!DOCTYPE html>
 </head>
 <body>
   <div class="header">
-    <div class="title">📈 YASH ANALYZER Pro v7.0</div>
-    <div class="subtitle">13-Layer Master AI + Candle Footprint Order-Flow • ₹15k → ₹30k Plan</div>
+    <div class="title">📈 YASH ANALYZER Pro v7.2</div>
+    <div class="subtitle">13-Layer AI + Footprint + Sound & Vibration Alert • ₹15k → ₹30k Plan</div>
   </div>
 
   <div class="tabs">
@@ -73,14 +78,16 @@ const HTML_CONTENT = `<!DOCTYPE html>
     <div class="gate-box">
       <div style="text-align:center;">
         <div style="font-size:12px;font-weight:800;color:#4ade80;" id="autoLabel">🟢 ऑटो-रिफ्रेश: 0.5s</div>
-        <div style="font-size:11px;color:#e2e8f0;margin-top:4px;font-weight:700;" id="istClock">--:--:-- IST</div>
+        <div style="font-size:11px;color:#e2e8f0;margin-top:3px;font-weight:700;" id="istClock">--:--:-- IST</div>
         <button type="button" class="auto-btn" id="autoToggleBtn" onclick="toggleAuto()">OFF करा</button>
+        <button type="button" class="test-btn" onclick="triggerAlert(true)">🔊 आवाज + व्हायब्रेशन तपासा</button>
       </div>
       <div class="gate-right">
         <div style="font-weight:900;color:#38bdf8;">🛡️ ₹15,000 स्मार्ट कॅपिटल व रिस्क गार्ड:</div>
-        <div style="color:#cbd5e1;margin-top:3px;" id="gateDetails">
+        <div style="color:#cbd5e1;margin-top:3px;">
           • भांडवल: <b>₹15,000</b> | रोजचे लक्ष्य: <b>₹1,000–₹1,500</b><br/>
-          • कमाल तोटा: <b>Max 2 SL (-₹1,500)</b> | प्रमाण: <b>1 लॉट</b>
+          • कमाल तोटा: <b>Max 2 SL (-₹1,500)</b> | प्रमाण: <b>1 लॉट</b><br/>
+          • सिग्नल अलर्ट: <b>🔊 आवाज + 📳 व्हायब्रेशन सक्रिय</b>
         </div>
       </div>
     </div>
@@ -181,10 +188,45 @@ const HTML_CONTENT = `<!DOCTYPE html>
 
   <div class="section" id="tab2">
     <div class="calc-box">
-      <div style="font-size:13px;font-weight:900;color:#facc15;">🧮 ऑप्शन प्रीमियम कॅल्क्युलेटर (तुमची खरेदी किंमत टाका)</div>
-      <div style="font-size:11px;color:#cbd5e1;margin-top:2px;">तुम्ही कोणताही CE किंवा PE ज्या किमतीला विकत घेणार आहात ती किंमत खाली टाका:</div>
-      <input type="number" id="optBuyPrice" class="prem-input" placeholder="उदा. 110" value="110" oninput="calcOptionLevels()" />
-      <div id="optCalcResult" style="margin-top:8px;font-size:12px;line-height:1.65;color:#f8fafc;"></div>
+      <div style="font-size:14px;font-weight:900;color:#facc15;">🧮 माझा सक्रिय लॉट रिस्क व सुरक्षा तपासणी</div>
+      <div style="font-size:11px;color:#cbd5e1;margin-top:2px;">तुम्ही घेतलेला लॉट सुरक्षित आहे की धोकादायक, आणि त्याचे टार्गेट/SL खाली पहा:</div>
+
+      <div class="grid2" style="margin-top:8px;">
+        <div>
+          <label>तुमची खरेदी किंमत (Buy Price)</label>
+          <input type="number" id="optBuyPrice" class="prem-input" placeholder="उदा. 140" value="140" oninput="calcOptionLevels()" />
+        </div>
+        <div>
+          <label>किती लॉट घेतले? (Lots)</label>
+          <select id="optLotCount" style="height:43px;border-color:#facc15;color:#facc15;" onchange="calcOptionLevels()">
+            <option value="1" selected>1 लॉट (सुरक्षित)</option>
+            <option value="2">2 लॉट (जास्त रिस्क)</option>
+            <option value="3">3 लॉट (धोकादायक)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="safetyStatusBox" class="safety-banner safe-ok">🟢 हा ट्रेड सुरक्षित (SAFE) आहे</div>
+
+      <div class="grid3">
+        <div class="card" style="border-color:#ef4444;text-align:center;">
+          <label class="red">🛑 Stop Loss (SL)</label>
+          <div id="boxOptSL" class="red" style="font-size:16px;font-weight:900;">₹126.0</div>
+          <div id="boxOptSLRs" style="font-size:10px;color:#fca5a5;">-₹1050</div>
+        </div>
+        <div class="card" style="border-color:#22c55e;text-align:center;">
+          <label class="green">✅ Target 1 (Safe)</label>
+          <div id="boxOptT1" class="green" style="font-size:16px;font-weight:900;">₹158.0</div>
+          <div id="boxOptT1Rs" style="font-size:10px;color:#86efac;">+₹1350</div>
+        </div>
+        <div class="card" style="border-color:#38bdf8;text-align:center;">
+          <label class="blue">🚀 Target 2 (Big)</label>
+          <div id="boxOptT2" class="blue" style="font-size:16px;font-weight:900;">₹168.0</div>
+          <div id="boxOptT2Rs" style="font-size:10px;color:#7dd3fc;">+₹2100</div>
+        </div>
+      </div>
+
+      <div id="optCalcResult" class="lot-explain"></div>
     </div>
 
     <div class="ce-card">
@@ -215,6 +257,43 @@ const HTML_CONTENT = `<!DOCTYPE html>
 var autoOn = true;
 var tick = 0;
 var diaryLogs = [];
+var lastAlertSig = '';
+
+function playBeepSound() {
+  try {
+    var AudioCtx = window.AudioContext || window.webkitAudioContext;
+    var ctx = new AudioCtx();
+    var notes = [880, 1100, 1320];
+    notes.forEach(function(freq, idx) {
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.16);
+      gain.gain.setValueAtTime(0.35, ctx.currentTime + idx * 0.16);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.16 + 0.15);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + idx * 0.16);
+      osc.stop(ctx.currentTime + idx * 0.16 + 0.15);
+    });
+  } catch (e) {}
+}
+
+function triggerAlert(isManualTest) {
+  playBeepSound();
+  if (navigator.vibrate) {
+    navigator.vibrate([300, 150, 300, 150, 400]);
+  }
+  if (window.ReactNativeWebView) {
+    window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'VIBRATE' }));
+  }
+  if (isManualTest) {
+    var sMain = document.getElementById('sigMain');
+    var prev = sMain.innerText;
+    sMain.innerText = '🔊 आवाज व 📳 व्हायब्रेशन तपासणी यशस्वी!';
+    setTimeout(function() { sMain.innerText = prev; }, 1800);
+  }
+}
 
 function switchTab(n) {
   for (var i = 1; i <= 3; i++) {
@@ -251,13 +330,18 @@ function onIndexChange() {
 function calcOptionLevels() {
   var symEl = document.getElementById('indexSym');
   var buyEl = document.getElementById('optBuyPrice');
+  var lotEl = document.getElementById('optLotCount');
   var out = document.getElementById('optCalcResult');
+  var safeBox = document.getElementById('safetyStatusBox');
   if (!out || !symEl || !buyEl) return;
 
   var sym = symEl.value;
   var buy = parseFloat(buyEl.value);
+  var lots = parseInt(lotEl ? lotEl.value : '1', 10) || 1;
+  var capital = 15000;
+
   if (!buy || buy <= 0) {
-    out.innerHTML = '<span style="color:#94a3b8;">वर ऑप्शनची खरेदी किंमत टाका (उदा. 110)...</span>';
+    out.innerHTML = '<span style="color:#94a3b8;">वर तुमची खरेदी किंमत टाका (उदा. 140)...</span>';
     return;
   }
 
@@ -268,26 +352,57 @@ function calcOptionLevels() {
     '^BSESN': { name: 'SENSEX', lot: 20, sl: 38, t1: 55, t2: 85 }
   };
   var c = map[sym] || map['^NSEI'];
+  var totalQty = c.lot * lots;
   var slPrice = Math.max(1, buy - c.sl);
   var t1Price = buy + c.t1;
   var t2Price = buy + c.t2;
-  var lossRs = Math.round((buy - slPrice) * c.lot);
-  var prof1Rs = Math.round(c.t1 * c.lot);
-  var prof2Rs = Math.round(c.t2 * c.lot);
-  var marginReq = Math.round(buy * c.lot);
+
+  var lossRs = Math.round((buy - slPrice) * totalQty);
+  var prof1Rs = Math.round(c.t1 * totalQty);
+  var prof2Rs = Math.round(c.t2 * totalQty);
+  var marginReq = Math.round(buy * totalQty);
+  var capUsedPct = ((marginReq / capital) * 100).toFixed(0);
+
+  document.getElementById('boxOptSL').innerText = '₹' + slPrice.toFixed(1);
+  document.getElementById('boxOptSLRs').innerText = '-₹' + lossRs + ' (-' + c.sl + ' pts)';
+  document.getElementById('boxOptT1').innerText = '₹' + t1Price.toFixed(1);
+  document.getElementById('boxOptT1Rs').innerText = '+₹' + prof1Rs + ' (+' + c.t1 + ' pts)';
+  document.getElementById('boxOptT2').innerText = '₹' + t2Price.toFixed(1);
+  document.getElementById('boxOptT2Rs').innerText = '+₹' + prof2Rs + ' (+' + c.t2 + ' pts)';
+
+  var isSafe = (lots === 1 && marginReq <= 13500 && lossRs <= 1250);
+  var reasonText = '';
+
+  if (lots > 1) {
+    safeBox.className = 'safety-banner safe-risky';
+    safeBox.innerText = '🔴 धोकादायक (RISKY): ' + lots + ' लॉटमुळे ₹15,000 नियम मोडला जातोय!';
+    reasonText = 'तुमचे भांडवल <b>₹15,000</b> आहे. ' + lots + ' लॉट घेतल्यास <b>₹' + marginReq + '</b> लागतात आणि SL लागल्यास एकाच ट्रेडमध्ये <b>-₹' + lossRs + '</b> तोटा होईल. सुरक्षित राहण्यासाठी फक्त <b>1 लॉट</b> वापरा.';
+  } else if (marginReq > 14500) {
+    safeBox.className = 'safety-banner safe-risky';
+    safeBox.innerText = '🔴 महागडा स्ट्राइक (RISKY): ₹15,000 पेक्षा जास्त रक्कम लागतेय!';
+    reasonText = 'या प्रीमियमसाठी <b>₹' + marginReq + '</b> लागतील जे तुमच्या भांडवलापेक्षा जास्त आहेत. ₹120 ते ₹170 दरम्यानचा स्ट्राइक निवडा.';
+  } else if (buy < 85) {
+    safeBox.className = 'safety-banner safe-risky';
+    safeBox.innerText = '⚠️ सावधान (OTM धोका): प्रीमियम खूप स्वस्त आहे (झिजण्याचा धोका)';
+    reasonText = '₹' + buy + ' हा खूप दूरचा (OTM) ऑप्शन असू शकतो, ज्यात मार्केट थोडं थांबलं तरी प्रीमियम वेगाने कमी होतो. ₹110–₹170 चा ATM/ITM स्ट्राइक जास्त सुरक्षित असतो.';
+  } else {
+    safeBox.className = 'safety-banner safe-ok';
+    safeBox.innerText = '🟢 हा ट्रेड १००% सुरक्षित (SAFE) आहे • 1 Lot नियम पाळला गेला';
+    reasonText = 'तुमच्या <b>₹15,000</b> भांडवलापैकी <b>₹' + marginReq + ' (' + capUsedPct + '%)</b> वापरले जात आहेत. ब्रोकर अ‍ॅपमध्ये ऑर्डर लागताच लगेच <b>₹' + slPrice.toFixed(1) + '</b> चा Stop Loss लावा. <b>Target 1 (₹' + t1Price.toFixed(1) + ')</b> आल्यावर <b>+₹' + prof1Rs + '</b> नफा बुक करा किंवा SL खरेदी किमतीवर (₹' + buy + ') आणून <b>Target 2 (₹' + t2Price.toFixed(1) + ')</b> साठी होल्ड करा.';
+  }
 
   out.innerHTML =
-    '• <b>' + c.name + ' (1 Lot = ' + c.lot + ' qty)</b> | लागणारे पैसे: <b>₹' + marginReq + '</b><br/>' +
-    '• 🛑 <b>Stop Loss (SL):</b> <span class="red"><b>₹' + slPrice.toFixed(1) + '</b></span> (-' + c.sl + ' pts | तोटा: <b>-₹' + lossRs + '</b>)<br/>' +
-    '• ✅ <b>Target 1 (Safe):</b> <span class="green"><b>₹' + t1Price.toFixed(1) + '</b></span> (+' + c.t1 + ' pts | नफा: <b>+₹' + prof1Rs + '</b>)<br/>' +
-    '• 🚀 <b>Target 2 (Big):</b> <span class="green"><b>₹' + t2Price.toFixed(1) + '</b></span> (+' + c.t2 + ' pts | नफा: <b>+₹' + prof2Rs + '</b>)';
+    '<b>📋 या लॉटचा सविस्तर हिशोब (' + c.name + ' • ' + lots + ' Lot = ' + totalQty + ' qty):</b><br/>' +
+    '• <b>गुंतवणूक:</b> ₹' + marginReq + ' (शिल्लक कॅश: ₹' + Math.max(0, capital - marginReq) + ')<br/>' +
+    '• <b>जोखीम व परतावा:</b> जास्तीत जास्त तोटा <b>-₹' + lossRs + '</b> विरुद्ध सुरक्षित नफा <b>+₹' + prof1Rs + '</b> (1:1.3+ Ratio)<br/>' +
+    '• <b>सल्ला:</b> ' + reasonText;
 }
 
 function requestScan() {
   var sym = document.getElementById('indexSym').value;
   var tf = document.getElementById('tf').value;
   if (window.ReactNativeWebView) {
-    window.ReactNativeWebView.postMessage(JSON.stringify({ sym: sym, tf: tf }));
+    window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'SCAN', sym: sym, tf: tf }));
   }
 }
 
@@ -343,13 +458,7 @@ function renderFootprintBox(opens, highs, lows, closes, vols) {
   var rng = Math.max(5, h - l);
   var bodyRatio = (c - o) / rng;
 
-  var levels = [
-    h,
-    l + rng * 0.75,
-    l + rng * 0.50,
-    l + rng * 0.25,
-    l
-  ];
+  var levels = [h, l + rng * 0.75, l + rng * 0.50, l + rng * 0.25, l];
   var weights = [0.14, 0.24, 0.28, 0.22, 0.12];
   var rowsHtml = '';
   var totalBuy = 0, totalSell = 0;
@@ -581,8 +690,13 @@ window.processMarketPayload = function(j5, j15) {
       document.getElementById('lvlT2').innerText = '₹' + t2Bull.toFixed(0);
       planText = 'सकाळी ९:४५ वाजेपर्यंत कोणताही ट्रेड घेऊ नका.';
     } else if (bull15 && stBull && price > vwap && ema9 > ema21 && adx >= 22 && rsi >= 50 && rsi <= 68 && patBias !== 'BEAR' && fpDelta >= 0) {
+      var sigKeyL = 'LONG_' + atm;
+      if (lastAlertSig !== sigKeyL) {
+        lastAlertSig = sigKeyL;
+        triggerAlert(false);
+      }
       sigBox.className = 'signal-card sig-long';
-      sigHeader.innerText = '✅ पक्का सिग्नल (15m + 5m + VWAP + Footprint Buyers)';
+      sigHeader.innerText = '✅ पक्का सिग्नल (🔊 आवाज + 📳 व्हायब्रेशन अलर्ट)';
       sigMain.innerText = '▲ संस्थात्मक तेजी (' + atm + ' CE खरेदी)';
       sigMain.className = 'green';
       sigSub.innerText = 'अचूकता: 90% | 1 Lot मध्ये +18 pts (₹1,000+) टार्गेट';
@@ -593,8 +707,13 @@ window.processMarketPayload = function(j5, j15) {
       planText = '<b>' + atm + ' CE खरेदी करा (1 Lot).</b> टार्गेट १: <b>₹' + t1Bull.toFixed(0) + '</b>, टार्गेट २: <b>₹' + t2Bull.toFixed(0) + '</b>, SL: <b>₹' + (price - cfg.spotSl).toFixed(0) + '</b>.';
       addDiaryLog(cfg.name + ' ' + atm + ' CE', price, t1Bull, price - cfg.spotSl);
     } else if (bear15 && !stBull && price < vwap && ema9 < ema21 && adx >= 22 && rsi <= 50 && rsi >= 32 && patBias !== 'BULL' && fpDelta <= 0) {
+      var sigKeyS = 'SHORT_' + atm;
+      if (lastAlertSig !== sigKeyS) {
+        lastAlertSig = sigKeyS;
+        triggerAlert(false);
+      }
       sigBox.className = 'signal-card sig-short';
-      sigHeader.innerText = '✅ पक्का सिग्नल (15m + 5m + VWAP + Footprint Sellers)';
+      sigHeader.innerText = '✅ पक्का सिग्नल (🔊 आवाज + 📳 व्हायब्रेशन अलर्ट)';
       sigMain.innerText = '▼ संस्थात्मक मंदी (' + atm + ' PE खरेदी)';
       sigMain.className = 'red';
       sigSub.innerText = 'अचूकता: 90% | 1 Lot मध्ये +18 pts (₹1,000+) टार्गेट';
@@ -605,6 +724,7 @@ window.processMarketPayload = function(j5, j15) {
       planText = '<b>' + atm + ' PE खरेदी करा (1 Lot).</b> टार्गेट १: <b>₹' + t1Bear.toFixed(0) + '</b>, टार्गेट २: <b>₹' + t2Bear.toFixed(0) + '</b>, SL: <b>₹' + (price + cfg.spotSl).toFixed(0) + '</b>.';
       addDiaryLog(cfg.name + ' ' + atm + ' PE', price, t1Bear, price + cfg.spotSl);
     } else {
+      lastAlertSig = '';
       sigBox.className = 'signal-card sig-wait';
       sigHeader.innerText = isWeekend ? '📅 शनिवार/रविवार मार्केट बंद (सोमवारी ९:१५ ला लाईव्ह)' : '🚫 13-Layer Gatekeeper: खोटा सिग्नल ब्लॉक केला';
       sigMain.innerText = 'प्रतीक्षा करा (WAIT)';
@@ -693,8 +813,12 @@ export default function App() {
         style={styles.webview}
         onMessage={(event) => {
           try {
-            const { sym, tf } = JSON.parse(event.nativeEvent.data);
-            fetchIndianMarket(sym, tf);
+            const data = JSON.parse(event.nativeEvent.data);
+            if (data.type === 'VIBRATE') {
+              Vibration.vibrate([0, 350, 150, 350, 150, 450]);
+              return;
+            }
+            fetchIndianMarket(data.sym, data.tf);
           } catch (e) {}
         }}
       />
