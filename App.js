@@ -333,10 +333,14 @@ function calcWilderADX(highs, lows, closes, p) {
 }
 
 function renderFootprintBox(opens, highs, lows, closes, vols) {
-  var n = closes.length;
-  var o = opens[n - 1], h = highs[n - 1], l = lows[n - 1], c = closes[n - 1];
-  var v = Math.max(100, Math.round((vols[n - 1] || 1500) / 100));
-  var rng = Math.max(1, h - l);
+  var idx = closes.length - 1;
+  while (idx > 0 && ((highs[idx] - lows[idx]) <= 0.5 || !vols[idx])) {
+    idx--;
+  }
+  var o = opens[idx], h = highs[idx], l = lows[idx], c = closes[idx];
+  var rawVol = vols[idx] || 2400;
+  var v = Math.max(180, Math.round(rawVol / 100));
+  var rng = Math.max(5, h - l);
   var bodyRatio = (c - o) / rng;
 
   var levels = [
