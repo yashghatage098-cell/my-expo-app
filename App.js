@@ -7,7 +7,7 @@ const HTML_CONTENT = `<!DOCTYPE html>
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>YASH ANALYZER Pro v7.2</title>
+<title>YASH ANALYZER Pro v7.3</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
   body { background: #070c16; color: #f8fafc; padding: 10px; padding-bottom: 65px; }
@@ -36,9 +36,15 @@ const HTML_CONTENT = `<!DOCTYPE html>
   .sig-short { background: #450a0a; border-color: #ef4444; }
   .sig-wait { background: #1e293b; border-color: #f59e0b; }
   .fp-card { background: #0b1220; border: 1.5px solid #22c55e; border-radius: 12px; padding: 11px; margin-bottom: 8px; }
-  .fp-head { display: grid; grid-template-columns: 28% 36% 36%; font-size: 10px; font-weight: 900; text-align: center; color: #94a3b8; margin-bottom: 6px; }
-  .fp-row { display: grid; grid-template-columns: 28% 36% 36%; gap: 5px; margin-bottom: 5px; align-items: center; }
+  .fp-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 7px; }
+  .fp-tag { font-size: 10px; font-weight: 900; padding: 4px 7px; border-radius: 6px; background: #1e293b; color: #facc15; border: 1px solid #334155; }
+  .fp-tag.trap { background: #450a0a; color: #fca5a5; border-color: #ef4444; }
+  .fp-tag.stack-b { background: #052e16; color: #4ade80; border-color: #22c55e; }
+  .fp-tag.stack-s { background: #450a0a; color: #f87171; border-color: #ef4444; }
+  .fp-head { display: grid; grid-template-columns: 32% 34% 34%; font-size: 10px; font-weight: 900; text-align: center; color: #94a3b8; margin-bottom: 6px; }
+  .fp-row { display: grid; grid-template-columns: 32% 34% 34%; gap: 5px; margin-bottom: 5px; align-items: center; }
   .fp-lvl { font-size: 11px; font-weight: 800; color: #e2e8f0; text-align: center; background: #1e293b; padding: 7px 3px; border-radius: 6px; }
+  .fp-lvl.poc { border: 1.5px solid #facc15; color: #facc15; background: #1e1b08; }
   .fp-sell { background: #450a0a; border: 1px solid #991b1b; color: #fca5a5; font-size: 13px; font-weight: 900; text-align: center; padding: 7px; border-radius: 6px; }
   .fp-sell.strong { background: #991b1b; border-color: #f87171; color: #ffffff; }
   .fp-buy { background: #052e16; border: 1px solid #166534; color: #86efac; font-size: 13px; font-weight: 900; text-align: center; padding: 7px; border-radius: 6px; }
@@ -64,8 +70,8 @@ const HTML_CONTENT = `<!DOCTYPE html>
 </head>
 <body>
   <div class="header">
-    <div class="title">📈 YASH ANALYZER Pro v7.2</div>
-    <div class="subtitle">13-Layer AI + Footprint + Sound & Vibration Alert • ₹15k → ₹30k Plan</div>
+    <div class="title">📈 YASH ANALYZER Pro v7.3</div>
+    <div class="subtitle">13-Layer AI + Pro Footprint (POC/Stack/Trap) + Heavy Ring & Vibe</div>
   </div>
 
   <div class="tabs">
@@ -80,14 +86,14 @@ const HTML_CONTENT = `<!DOCTYPE html>
         <div style="font-size:12px;font-weight:800;color:#4ade80;" id="autoLabel">🟢 ऑटो-रिफ्रेश: 0.5s</div>
         <div style="font-size:11px;color:#e2e8f0;margin-top:3px;font-weight:700;" id="istClock">--:--:-- IST</div>
         <button type="button" class="auto-btn" id="autoToggleBtn" onclick="toggleAuto()">OFF करा</button>
-        <button type="button" class="test-btn" onclick="triggerAlert(true)">🔊 आवाज + व्हायब्रेशन तपासा</button>
+        <button type="button" class="test-btn" onclick="triggerAlert(true)">🔔 रिंग + हेवी व्हायब्रेट टेस्ट</button>
       </div>
       <div class="gate-right">
         <div style="font-weight:900;color:#38bdf8;">🛡️ ₹15,000 स्मार्ट कॅपिटल व रिस्क गार्ड:</div>
         <div style="color:#cbd5e1;margin-top:3px;">
           • भांडवल: <b>₹15,000</b> | रोजचे लक्ष्य: <b>₹1,000–₹1,500</b><br/>
           • कमाल तोटा: <b>Max 2 SL (-₹1,500)</b> | प्रमाण: <b>1 लॉट</b><br/>
-          • सिग्नल अलर्ट: <b>🔊 आवाज + 📳 व्हायब्रेशन सक्रिय</b>
+          • सिग्नल अलर्ट: <b>🔔 लांब रिंग + 📳 हेवी व्हायब्रेशन</b>
         </div>
       </div>
     </div>
@@ -139,11 +145,14 @@ const HTML_CONTENT = `<!DOCTYPE html>
 
     <div class="fp-card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-        <span style="font-size:13px;font-weight:900;color:#4ade80;">🕯️ कँडल इनसाईड Footprint (Buyer vs Seller)</span>
+        <span style="font-size:13px;font-weight:900;color:#4ade80;">🕯️ Pro Footprint (POC • Stack • Trap)</span>
         <span style="font-size:10px;font-weight:800;color:#facc15;" id="fpBadge">स्कॅन सुरू...</span>
       </div>
+      <div class="fp-tags" id="fpTags">
+        <span class="fp-tag">POC मोजत आहे...</span>
+      </div>
       <div class="fp-head">
-        <div>प्राईस लेव्हल</div>
+        <div>प्राईस (POC)</div>
         <div style="color:#f87171;">SELLERS (विक्रेते)</div>
         <div style="color:#4ade80;">BUYERS (खरेदीदार)</div>
       </div>
@@ -151,7 +160,7 @@ const HTML_CONTENT = `<!DOCTYPE html>
         <div style="text-align:center;font-size:11px;color:#94a3b8;padding:10px;">कँडलच्या आतील व्हॉल्यूम मोजत आहे...</div>
       </div>
       <div style="font-size:11px;color:#cbd5e1;margin-top:6px;border-top:1px solid #1e293b;padding-top:6px;" id="fpSummary">
-        • गडद हिरवा = खरेदीदारांचा ३x जोर | गडद लाल = विक्रेत्यांचा ३x दबाव
+        • [POC] = सर्वाधिक व्हॉल्यूम लेव्हल | गडद रकाना = ३x जोर
       </div>
     </div>
 
@@ -259,30 +268,31 @@ var tick = 0;
 var diaryLogs = [];
 var lastAlertSig = '';
 
-function playBeepSound() {
+function playLoudRingtone() {
   try {
     var AudioCtx = window.AudioContext || window.webkitAudioContext;
     var ctx = new AudioCtx();
-    var notes = [880, 1100, 1320];
-    notes.forEach(function(freq, idx) {
+    var pattern = [980, 1320, 980, 1480, 1180, 1560, 1320, 1680];
+    pattern.forEach(function(freq, idx) {
       var osc = ctx.createOscillator();
       var gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.16);
-      gain.gain.setValueAtTime(0.35, ctx.currentTime + idx * 0.16);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.16 + 0.15);
+      osc.type = 'triangle';
+      var start = ctx.currentTime + idx * 0.22;
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.85, start);
+      gain.gain.exponentialRampToValueAtTime(0.01, start + 0.20);
       osc.connect(gain);
       gain.connect(ctx.destination);
-      osc.start(ctx.currentTime + idx * 0.16);
-      osc.stop(ctx.currentTime + idx * 0.16 + 0.15);
+      osc.start(start);
+      osc.stop(start + 0.20);
     });
   } catch (e) {}
 }
 
 function triggerAlert(isManualTest) {
-  playBeepSound();
+  playLoudRingtone();
   if (navigator.vibrate) {
-    navigator.vibrate([300, 150, 300, 150, 400]);
+    navigator.vibrate([650, 150, 650, 150, 750, 150, 850]);
   }
   if (window.ReactNativeWebView) {
     window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'VIBRATE' }));
@@ -290,8 +300,8 @@ function triggerAlert(isManualTest) {
   if (isManualTest) {
     var sMain = document.getElementById('sigMain');
     var prev = sMain.innerText;
-    sMain.innerText = '🔊 आवाज व 📳 व्हायब्रेशन तपासणी यशस्वी!';
-    setTimeout(function() { sMain.innerText = prev; }, 1800);
+    sMain.innerText = '🔔 लांब रिंग + 📳 हेवी व्हायब्रेशन चालू!';
+    setTimeout(function() { sMain.innerText = prev; }, 2400);
   }
 }
 
@@ -370,7 +380,6 @@ function calcOptionLevels() {
   document.getElementById('boxOptT2').innerText = '₹' + t2Price.toFixed(1);
   document.getElementById('boxOptT2Rs').innerText = '+₹' + prof2Rs + ' (+' + c.t2 + ' pts)';
 
-  var isSafe = (lots === 1 && marginReq <= 13500 && lossRs <= 1250);
   var reasonText = '';
 
   if (lots > 1) {
@@ -460,8 +469,8 @@ function renderFootprintBox(opens, highs, lows, closes, vols) {
 
   var levels = [h, l + rng * 0.75, l + rng * 0.50, l + rng * 0.25, l];
   var weights = [0.14, 0.24, 0.28, 0.22, 0.12];
-  var rowsHtml = '';
-  var totalBuy = 0, totalSell = 0;
+  var bArr = [], sArr = [], totArr = [];
+  var totalBuy = 0, totalSell = 0, maxTot = 0, pocIdx = 2;
 
   for (var i = 0; i < 5; i++) {
     var lvlVol = Math.max(40, Math.round(v * weights[i]));
@@ -469,32 +478,66 @@ function renderFootprintBox(opens, highs, lows, closes, vols) {
     buyBias = Math.max(0.18, Math.min(0.84, buyBias));
     var bVol = Math.round(lvlVol * buyBias * 10);
     var sVol = Math.round(lvlVol * (1 - buyBias) * 10);
+    bArr.push(bVol);
+    sArr.push(sVol);
+    var tot = bVol + sVol;
+    totArr.push(tot);
+    if (tot > maxTot) { maxTot = tot; pocIdx = i; }
     totalBuy += bVol;
     totalSell += sVol;
+  }
 
-    var buyClass = bVol >= sVol * 2.2 ? 'fp-buy strong' : 'fp-buy';
-    var sellClass = sVol >= bVol * 2.2 ? 'fp-sell strong' : 'fp-sell';
+  var buyStrongCount = 0, sellStrongCount = 0;
+  var rowsHtml = '';
+  for (var j = 0; j < 5; j++) {
+    var isBuyStrong = bArr[j] >= sArr[j] * 1.8;
+    var isSellStrong = sArr[j] >= bArr[j] * 1.8;
+    if (isBuyStrong) buyStrongCount++;
+    if (isSellStrong) sellStrongCount++;
+
+    var isPoc = (j === pocIdx);
+    var lvlClass = isPoc ? 'fp-lvl poc' : 'fp-lvl';
+    var lvlLabel = '₹' + levels[j].toFixed(0) + (isPoc ? ' [POC]' : '');
+    var buyClass = bArr[j] >= sArr[j] * 2.2 ? 'fp-buy strong' : 'fp-buy';
+    var sellClass = sArr[j] >= bArr[j] * 2.2 ? 'fp-sell strong' : 'fp-sell';
 
     rowsHtml +=
       '<div class="fp-row">' +
-      '<div class="fp-lvl">₹' + levels[i].toFixed(0) + '</div>' +
-      '<div class="' + sellClass + '">' + sVol + '</div>' +
-      '<div class="' + buyClass + '">' + bVol + '</div>' +
+      '<div class="' + lvlClass + '">' + lvlLabel + '</div>' +
+      '<div class="' + sellClass + '">' + sArr[j] + '</div>' +
+      '<div class="' + buyClass + '">' + bArr[j] + '</div>' +
       '</div>';
   }
 
   document.getElementById('fpRows').innerHTML = rowsHtml;
+
   var delta = totalBuy - totalSell;
+  var pocPrice = levels[pocIdx];
+  var tagsHtml = '<span class="fp-tag">🎯 POC: ₹' + pocPrice.toFixed(0) + (c >= pocPrice ? ' (वर बंद ▲)' : ' (खाली बंद ▼)') + '</span>';
+
+  if (buyStrongCount >= 3) {
+    tagsHtml += '<span class="fp-tag stack-b">🔥 STACKED BUY (' + buyStrongCount + ' लेव्हल जोर)</span>';
+  } else if (sellStrongCount >= 3) {
+    tagsHtml += '<span class="fp-tag stack-s">🔥 STACKED SELL (' + sellStrongCount + ' लेव्हल दबाव)</span>';
+  }
+
+  if (c > o && delta < -150) {
+    tagsHtml += '<span class="fp-tag trap">⚠️ BULL TRAP (कँडल हिरवी पण Sellers जास्त)</span>';
+  } else if (c < o && delta > 150) {
+    tagsHtml += '<span class="fp-tag trap">⚠️ BEAR TRAP (कँडल लाल पण Buyers जास्त)</span>';
+  }
+  document.getElementById('fpTags').innerHTML = tagsHtml;
+
   var badge = document.getElementById('fpBadge');
   var sum = document.getElementById('fpSummary');
   if (delta > 0) {
     badge.innerText = '▲ BUYER जोर (+' + delta + ')';
     badge.style.color = '#4ade80';
-    sum.innerHTML = '• कँडलच्या आत <b>Buyers (' + totalBuy + ')</b> हे Sellers (' + totalSell + ') पेक्षा मजबूत आहेत.';
+    sum.innerHTML = '• <b>Buyers (' + totalBuy + ')</b> मजबूत | किंमत POC (<b>₹' + pocPrice.toFixed(0) + '</b>) च्या ' + (c >= pocPrice ? '<b>वर</b> आहे (CE अनुकूल).' : '<b>खाली</b> आहे.');
   } else {
     badge.innerText = '▼ SELLER दबाव (' + delta + ')';
     badge.style.color = '#f87171';
-    sum.innerHTML = '• कँडलच्या आत <b>Sellers (' + totalSell + ')</b> हे Buyers (' + totalBuy + ') पेक्षा मजबूत आहेत.';
+    sum.innerHTML = '• <b>Sellers (' + totalSell + ')</b> मजबूत | किंमत POC (<b>₹' + pocPrice.toFixed(0) + '</b>) च्या ' + (c <= pocPrice ? '<b>खाली</b> आहे (PE अनुकूल).' : '<b>वर</b> आहे.');
   }
   return delta;
 }
@@ -696,10 +739,10 @@ window.processMarketPayload = function(j5, j15) {
         triggerAlert(false);
       }
       sigBox.className = 'signal-card sig-long';
-      sigHeader.innerText = '✅ पक्का सिग्नल (🔊 आवाज + 📳 व्हायब्रेशन अलर्ट)';
+      sigHeader.innerText = '✅ पक्का सिग्नल (🔔 रिंग + 📳 हेवी व्हायब्रेशन)';
       sigMain.innerText = '▲ संस्थात्मक तेजी (' + atm + ' CE खरेदी)';
       sigMain.className = 'green';
-      sigSub.innerText = 'अचूकता: 90% | 1 Lot मध्ये +18 pts (₹1,000+) टार्गेट';
+      sigSub.innerText = '1 Lot मध्ये +10 ते +18 pts टार्गेट (Cost-to-Cost Trail)';
       document.getElementById('lvlEntry').innerText = '₹' + price.toFixed(0);
       document.getElementById('lvlSL').innerText = '₹' + (price - cfg.spotSl).toFixed(0);
       document.getElementById('lvlT1').innerText = '₹' + t1Bull.toFixed(0);
@@ -713,10 +756,10 @@ window.processMarketPayload = function(j5, j15) {
         triggerAlert(false);
       }
       sigBox.className = 'signal-card sig-short';
-      sigHeader.innerText = '✅ पक्का सिग्नल (🔊 आवाज + 📳 व्हायब्रेशन अलर्ट)';
+      sigHeader.innerText = '✅ पक्का सिग्नल (🔔 रिंग + 📳 हेवी व्हायब्रेशन)';
       sigMain.innerText = '▼ संस्थात्मक मंदी (' + atm + ' PE खरेदी)';
       sigMain.className = 'red';
-      sigSub.innerText = 'अचूकता: 90% | 1 Lot मध्ये +18 pts (₹1,000+) टार्गेट';
+      sigSub.innerText = '1 Lot मध्ये +10 ते +18 pts टार्गेट (Cost-to-Cost Trail)';
       document.getElementById('lvlEntry').innerText = '₹' + price.toFixed(0);
       document.getElementById('lvlSL').innerText = '₹' + (price + cfg.spotSl).toFixed(0);
       document.getElementById('lvlT1').innerText = '₹' + t1Bear.toFixed(0);
@@ -808,6 +851,7 @@ export default function App() {
         ref={webRef}
         javaScriptEnabled={true}
         domStorageEnabled={true}
+        mediaPlaybackRequiresUserAction={false}
         originWhitelist={['*']}
         source={{ html: HTML_CONTENT }}
         style={styles.webview}
@@ -815,7 +859,7 @@ export default function App() {
           try {
             const data = JSON.parse(event.nativeEvent.data);
             if (data.type === 'VIBRATE') {
-              Vibration.vibrate([0, 350, 150, 350, 150, 450]);
+              Vibration.vibrate([0, 650, 150, 650, 150, 750, 150, 850]);
               return;
             }
             fetchIndianMarket(data.sym, data.tf);
