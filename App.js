@@ -7,15 +7,15 @@ const HTML_CONTENT = `<!DOCTYPE html>
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>YASH ANALYZER Pro v7.3</title>
+<title>YASH ANALYZER Pro v7.4 (Demo Algo)</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
   body { background: #070c16; color: #f8fafc; padding: 10px; padding-bottom: 65px; }
   .header { text-align: center; padding: 6px 4px; margin-bottom: 8px; }
   .title { font-size: 18px; font-weight: 900; color: #38bdf8; }
   .subtitle { font-size: 10px; color: #94a3b8; margin-top: 2px; }
-  .tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 10px; }
-  .tab-btn { background: #0f172a; color: #cbd5e1; border: 1px solid #1e293b; border-radius: 9px; padding: 10px 4px; font-size: 12px; font-weight: 800; cursor: pointer; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 5px; margin-bottom: 10px; }
+  .tab-btn { background: #0f172a; color: #cbd5e1; border: 1px solid #1e293b; border-radius: 9px; padding: 9px 2px; font-size: 11px; font-weight: 800; cursor: pointer; }
   .tab-btn.active { background: #0284c7; color: #ffffff; border-color: #38bdf8; }
   .section { display: none; }
   .section.active { display: block; }
@@ -61,6 +61,8 @@ const HTML_CONTENT = `<!DOCTYPE html>
   .lot-explain { background: #0b1220; border: 1px solid #334155; border-radius: 9px; padding: 10px; margin-top: 8px; font-size: 12px; line-height: 1.65; color: #e2e8f0; }
   .ce-card { background: #052e16; border: 1.5px solid #22c55e; border-radius: 11px; padding: 12px; margin-bottom: 10px; }
   .pe-card { background: #450a0a; border: 1.5px solid #ef4444; border-radius: 11px; padding: 12px; margin-bottom: 10px; }
+  .bot-hero { background: linear-gradient(135deg, #064e3b, #0f172a); border: 1.5px solid #22c55e; border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+  .pos-box { background: #0b1220; border: 1.5px solid #38bdf8; border-radius: 11px; padding: 11px; margin-bottom: 10px; }
   .green { color: #4ade80; }
   .red { color: #f87171; }
   .yellow { color: #facc15; }
@@ -70,30 +72,32 @@ const HTML_CONTENT = `<!DOCTYPE html>
 </head>
 <body>
   <div class="header">
-    <div class="title">📈 YASH ANALYZER Pro v7.3</div>
-    <div class="subtitle">13-Layer AI + Pro Footprint (POC/Stack/Trap) + Heavy Ring & Vibe</div>
+    <div class="title">📈 YASH ANALYZER Pro v7.4</div>
+    <div class="subtitle">13-Layer AI + Pro Footprint + 🤖 ₹15k Demo Auto-Algo Bot</div>
   </div>
 
   <div class="tabs">
     <button type="button" class="tab-btn active" id="tBtn1" onclick="switchTab(1)">📊 मार्केट AI</button>
-    <button type="button" class="tab-btn" id="tBtn2" onclick="switchTab(2)">🎯 CE/PE व रिस्क</button>
-    <button type="button" class="tab-btn" id="tBtn3" onclick="switchTab(3)">📒 ट्रेड डायरी</button>
+    <button type="button" class="tab-btn" id="tBtn2" onclick="switchTab(2)">🤖 Demo बॉट</button>
+    <button type="button" class="tab-btn" id="tBtn3" onclick="switchTab(3)">🎯 CE/PE रिस्क</button>
+    <button type="button" class="tab-btn" id="tBtn4" onclick="switchTab(4)">📒 डायरी</button>
   </div>
 
+  <!-- TAB 1: MARKET AI -->
   <div class="section active" id="tab1">
     <div class="gate-box">
       <div style="text-align:center;">
         <div style="font-size:12px;font-weight:800;color:#4ade80;" id="autoLabel">🟢 ऑटो-रिफ्रेश: 0.5s</div>
         <div style="font-size:11px;color:#e2e8f0;margin-top:3px;font-weight:700;" id="istClock">--:--:-- IST</div>
         <button type="button" class="auto-btn" id="autoToggleBtn" onclick="toggleAuto()">OFF करा</button>
-        <button type="button" class="test-btn" onclick="triggerAlert(true)">🔔 रिंग + हेवी व्हायब्रेट टेस्ट</button>
+        <button type="button" class="test-btn" onclick="triggerAlert(true)">🔔 रिंग + व्हायब्रेट टेस्ट</button>
       </div>
       <div class="gate-right">
-        <div style="font-weight:900;color:#38bdf8;">🛡️ ₹15,000 स्मार्ट कॅपिटल व रिस्क गार्ड:</div>
+        <div style="font-weight:900;color:#38bdf8;">🤖 Demo Auto-Bot स्थिती: <span id="miniBotStatus" class="green">चालू (ON)</span></div>
         <div style="color:#cbd5e1;margin-top:3px;">
-          • भांडवल: <b>₹15,000</b> | रोजचे लक्ष्य: <b>₹1,000–₹1,500</b><br/>
-          • कमाल तोटा: <b>Max 2 SL (-₹1,500)</b> | प्रमाण: <b>1 लॉट</b><br/>
-          • सिग्नल अलर्ट: <b>🔔 लांब रिंग + 📳 हेवी व्हायब्रेशन</b>
+          • Demo शिल्लक: <b id="miniWallet" class="yellow">₹15,000</b> | नफा: <b id="miniPnl" class="green">₹0</b><br/>
+          • नियम: <b>1 Lot • SL -14 pts • +10 Trail • +18 Book</b><br/>
+          • स्थिती: <b id="miniPosText" style="color:#38bdf8;">नवीन सिग्नलची वाट पाहत आहे...</b>
         </div>
       </div>
     </div>
@@ -195,7 +199,65 @@ const HTML_CONTENT = `<!DOCTYPE html>
     </div>
   </div>
 
+  <!-- TAB 2: DEMO AUTO-ALGO BOT -->
   <div class="section" id="tab2">
+    <div class="bot-hero">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <div style="font-size:15px;font-weight:900;color:#4ade80;">🤖 YASH DEMO AUTO-ALGO BOT</div>
+          <div style="font-size:11px;color:#cbd5e1;">पहिले ₹15,000 Demo Money वर ऑटो-ट्रेड तपासा</div>
+        </div>
+        <button type="button" id="botPowerBtn" onclick="toggleBotPower()" style="background:#16a34a;color:#fff;border:none;border-radius:8px;padding:8px 12px;font-size:12px;font-weight:900;">बॉट: ON</button>
+      </div>
+
+      <div class="grid3" style="margin-top:10px;margin-bottom:0;">
+        <div class="card" style="text-align:center;">
+          <label>Demo वॉलेट</label>
+          <div id="botWallet" class="yellow" style="font-size:16px;font-weight:900;">₹15,000</div>
+        </div>
+        <div class="card" style="text-align:center;">
+          <label>निव्वळ नफा/तोटा</label>
+          <div id="botNetPnl" class="green" style="font-size:16px;font-weight:900;">₹0</div>
+        </div>
+        <div class="card" style="text-align:center;">
+          <label>अचूकता (Win)</label>
+          <div id="botWinRate" class="blue" style="font-size:16px;font-weight:900;">0% (0/0)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pos-box" id="activePosCard">
+      <div style="font-size:13px;font-weight:900;color:#38bdf8;margin-bottom:5px;">📡 सक्रिय Demo पोझिशन (Live Auto-Tracking)</div>
+      <div id="activePosBody" style="font-size:12px;line-height:1.6;color:#e2e8f0;">
+        सध्या कोणताही Demo ट्रेड चालू नाही. मार्केटमध्ये पक्का <b>CE</b> किंवा <b>PE</b> सिग्नल येताच बॉट आपोआप <b>1 Lot</b> खरेदी करेल!
+      </div>
+    </div>
+
+    <div class="grid2">
+      <button type="button" class="btn-main" style="background:#16a34a;margin-bottom:6px;" onclick="runDemoSimulation()">⚡ Demo Auto-Trade टेस्ट करा</button>
+      <button type="button" class="btn-main" style="background:#dc2626;margin-bottom:6px;" onclick="resetDemoBot()">🔄 ₹15,000 रिसेट करा</button>
+    </div>
+
+    <div class="card" style="margin-bottom:8px;">
+      <div style="font-size:12px;font-weight:900;color:#facc15;margin-bottom:4px;">⚙️ बॉटचे ऑटो-ट्रेडिंग नियम (Locked):</div>
+      <div style="font-size:11px;color:#cbd5e1;line-height:1.6;">
+        • <b>ऑटो एन्ट्री:</b> पक्का 13-Layer + Footprint सिग्नल आल्यावर 1 Lot (₹130 ATM प्रीमियम) आपोआप खरेदी.<br/>
+        • <b>ऑटो सुरक्षा (Trailing):</b> +10 pts नफा होताच SL खरेदी किमतीच्या +2 pts वर लॉक होतो.<br/>
+        • <b>ऑटो एक्झिट:</b> +18 pts टार्गेट पूर्ण होताच किंवा -14 pts SL लागताच ऑटो-बुक (₹55 ब्रोकरेज वजा करून).<br/>
+        • <b>दैनंदिन मर्यादा:</b> दिवसात २ SL लागल्यास बॉट आपोआप बंद होतो.
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:8px;">
+      <div style="font-size:13px;font-weight:900;color:#4ade80;margin-bottom:6px;">📜 Demo बॉटने पूर्ण केलेले ऑटो-ट्रेड्स:</div>
+      <div id="botHistoryList">
+        <div style="font-size:11px;color:#94a3b8;">अजून Demo बॉटने एकही ट्रेड पूर्ण केलेला नाही. वरील <b>⚡ Demo Auto-Trade टेस्ट करा</b> बटण दाबून बॉटचा लाइव्ह डेमो पहा!</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: CE/PE RISK -->
+  <div class="section" id="tab3">
     <div class="calc-box">
       <div style="font-size:14px;font-weight:900;color:#facc15;">🧮 माझा सक्रिय लॉट रिस्क व सुरक्षा तपासणी</div>
       <div style="font-size:11px;color:#cbd5e1;margin-top:2px;">तुम्ही घेतलेला लॉट सुरक्षित आहे की धोकादायक, आणि त्याचे टार्गेट/SL खाली पहा:</div>
@@ -251,7 +313,8 @@ const HTML_CONTENT = `<!DOCTYPE html>
     <button type="button" class="btn-main" onclick="switchTab(1)">⬅️ मार्केट AI वर परत जा</button>
   </div>
 
-  <div class="section" id="tab3">
+  <!-- TAB 4: DIARY -->
+  <div class="section" id="tab4">
     <div class="card" style="margin-bottom:8px;">
       <div style="font-size:13px;font-weight:900;color:#38bdf8;">📒 आजचे सिग्नल आणि ट्रेड डायरी (A4 वहीसाठी)</div>
       <div style="font-size:11px;color:#94a3b8;margin-top:2px;">पक्के CE/PE सिग्नल आल्यावर येथे वेळ, स्ट्राईक, एन्ट्री व SL नोंद होते:</div>
@@ -267,6 +330,178 @@ var autoOn = true;
 var tick = 0;
 var diaryLogs = [];
 var lastAlertSig = '';
+
+/* DEMO AUTO-ALGO STATE */
+var botEnabled = true;
+var demoBalance = 15000;
+var demoTrades = [];
+var activeDemoPos = null;
+var dailySlHits = 0;
+var simTimer = null;
+
+function updateBotUI() {
+  var netPnl = demoBalance - 15000;
+  var wins = demoTrades.filter(function(t) { return t.pnl > 0; }).length;
+  var wr = demoTrades.length ? Math.round((wins / demoTrades.length) * 100) : 0;
+
+  document.getElementById('botWallet').innerText = '₹' + demoBalance.toLocaleString('en-IN');
+  var pnlEl = document.getElementById('botNetPnl');
+  pnlEl.innerText = (netPnl >= 0 ? '+₹' : '-₹') + Math.abs(netPnl).toLocaleString('en-IN');
+  pnlEl.className = netPnl >= 0 ? 'green' : 'red';
+  document.getElementById('botWinRate').innerText = wr + '% (' + wins + '/' + demoTrades.length + ')';
+
+  document.getElementById('miniWallet').innerText = '₹' + demoBalance.toLocaleString('en-IN');
+  var mPnl = document.getElementById('miniPnl');
+  mPnl.innerText = (netPnl >= 0 ? '+₹' : '-₹') + Math.abs(netPnl).toLocaleString('en-IN');
+  mPnl.className = netPnl >= 0 ? 'green' : 'red';
+
+  var posBody = document.getElementById('activePosBody');
+  var miniPos = document.getElementById('miniPosText');
+  if (activeDemoPos) {
+    var curP = activeDemoPos.curOpt;
+    var pts = curP - activeDemoPos.buyOpt;
+    var runRs = Math.round(pts * activeDemoPos.qty);
+    posBody.innerHTML =
+      '<b>' + activeDemoPos.contract + '</b> (1 Lot = ' + activeDemoPos.qty + ' qty)<br/>' +
+      '• खरेदी: <b>₹' + activeDemoPos.buyOpt.toFixed(1) + '</b> → चालू किंमत: <b class="' + (pts >= 0 ? 'green' : 'red') + '">₹' + curP.toFixed(1) + ' (' + (pts >= 0 ? '+' : '') + pts.toFixed(1) + ' pts)</b><br/>' +
+      '• चालू नफा/तोटा: <b class="' + (runRs >= 0 ? 'green' : 'red') + '">' + (runRs >= 0 ? '+₹' : '-₹') + Math.abs(runRs) + '</b> | SL: <b class="red">₹' + activeDemoPos.slOpt.toFixed(1) + '</b> | टार्गेट: <b class="green">₹' + activeDemoPos.tpOpt.toFixed(1) + '</b><br/>' +
+      '• स्थिती: <span class="yellow">' + activeDemoPos.note + '</span>';
+    miniPos.innerText = activeDemoPos.contract + ' चालू (' + (pts >= 0 ? '+' : '') + pts.toFixed(1) + ' pts)';
+  } else {
+    posBody.innerHTML = dailySlHits >= 2
+      ? '<span class="red"><b>🛑 आजचे २ SL पूर्ण झाले! भांडवल वाचवण्यासाठी बॉट आज थांबला आहे.</b></span>'
+      : 'सध्या कोणताही Demo ट्रेड चालू नाही. पक्का सिग्नल येताच बॉट आपोआप <b>1 Lot</b> खरेदी करेल!';
+    miniPos.innerText = dailySlHits >= 2 ? 'आजचे २ SL पूर्ण — बॉट थांबला' : 'नवीन सिग्नलची वाट पाहत आहे...';
+  }
+
+  var hList = document.getElementById('botHistoryList');
+  if (demoTrades.length > 0) {
+    var html = '';
+    for (var i = 0; i < demoTrades.length; i++) {
+      var tr = demoTrades[i];
+      html += '<div class="diary-item" style="border-left-color:' + (tr.pnl >= 0 ? '#22c55e' : '#ef4444') + ';">' +
+        '<b>' + tr.time + ' • ' + tr.contract + '</b> (' + tr.qty + ' qty)<br/>' +
+        'Buy: ₹' + tr.buy + ' → Sell: ₹' + tr.sell + ' (' + (tr.pts >= 0 ? '+' : '') + tr.pts + ' pts) | ' +
+        '<b class="' + (tr.pnl >= 0 ? 'green' : 'red') + '">' + (tr.pnl >= 0 ? '+₹' : '-₹') + Math.abs(tr.pnl) + '</b> (' + tr.reason + ')</div>';
+    }
+    hList.innerHTML = html;
+  }
+}
+
+function toggleBotPower() {
+  botEnabled = !botEnabled;
+  var btn = document.getElementById('botPowerBtn');
+  var mSt = document.getElementById('miniBotStatus');
+  if (botEnabled) {
+    btn.innerText = 'बॉट: ON';
+    btn.style.background = '#16a34a';
+    mSt.innerText = 'चालू (ON)';
+    mSt.className = 'green';
+  } else {
+    btn.innerText = 'बॉट: OFF';
+    btn.style.background = '#dc2626';
+    mSt.innerText = 'बंद (OFF)';
+    mSt.className = 'red';
+  }
+}
+
+function openDemoPosition(contract, side, spotPrice, qty, optSl, optTp) {
+  if (!botEnabled || activeDemoPos || dailySlHits >= 2) return;
+  var buyOpt = 132.0;
+  if (demoBalance < buyOpt * qty) return;
+  activeDemoPos = {
+    contract: contract,
+    side: side,
+    entrySpot: spotPrice,
+    qty: qty,
+    buyOpt: buyOpt,
+    curOpt: buyOpt,
+    slOpt: buyOpt - optSl,
+    tpOpt: buyOpt + optTp,
+    trailed: false,
+    note: 'ऑर्डर लागली — SL ₹' + (buyOpt - optSl).toFixed(1) + ' सेट केला'
+  };
+  updateBotUI();
+}
+
+function updateDemoPositionWithSpot(spotPrice) {
+  if (!activeDemoPos) return;
+  var spotMove = activeDemoPos.side === 'CE' ? (spotPrice - activeDemoPos.entrySpot) : (activeDemoPos.entrySpot - spotPrice);
+  var optMove = spotMove * 0.52;
+  activeDemoPos.curOpt = Math.max(5, activeDemoPos.buyOpt + optMove);
+  var pts = activeDemoPos.curOpt - activeDemoPos.buyOpt;
+
+  if (pts >= 10 && !activeDemoPos.trailed) {
+    activeDemoPos.trailed = true;
+    activeDemoPos.slOpt = activeDemoPos.buyOpt + 2;
+    activeDemoPos.note = '🔒 +10 pts पूर्ण! SL ₹' + activeDemoPos.slOpt.toFixed(1) + ' (Cost+2) वर लॉक केला';
+  }
+
+  if (activeDemoPos.curOpt >= activeDemoPos.tpOpt) {
+    closeDemoPosition(activeDemoPos.tpOpt, '🎯 Target Book (+18 pts)');
+  } else if (activeDemoPos.curOpt <= activeDemoPos.slOpt) {
+    closeDemoPosition(activeDemoPos.slOpt, activeDemoPos.trailed ? '🔒 Trailing SL Book' : '🛑 Stop Loss Hit');
+  } else {
+    updateBotUI();
+  }
+}
+
+function closeDemoPosition(exitOpt, reason) {
+  if (!activeDemoPos) return;
+  var pts = +(exitOpt - activeDemoPos.buyOpt).toFixed(1);
+  var gross = Math.round(pts * activeDemoPos.qty);
+  var netPnl = gross - 55;
+  demoBalance += netPnl;
+  if (netPnl < 0) dailySlHits++;
+
+  var t = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata' });
+  demoTrades.unshift({
+    time: t,
+    contract: activeDemoPos.contract,
+    qty: activeDemoPos.qty,
+    buy: activeDemoPos.buyOpt.toFixed(1),
+    sell: exitOpt.toFixed(1),
+    pts: pts,
+    pnl: netPnl,
+    reason: reason
+  });
+  activeDemoPos = null;
+  triggerAlert(false);
+  updateBotUI();
+}
+
+function runDemoSimulation() {
+  if (activeDemoPos) return;
+  if (simTimer) clearInterval(simTimer);
+  var sym = document.getElementById('indexSym').value;
+  var qty = sym === '^NSEBANK' ? 30 : (sym === '^BSESN' ? 20 : 75);
+  var priceTxt = document.getElementById('livePrice').innerText.replace('₹', '');
+  var spot = parseFloat(priceTxt) || 25900;
+  var atm = Math.round(spot / 50) * 50;
+
+  openDemoPosition('NIFTY ' + atm + ' CE (DEMO)', 'CE', spot, qty, 14, 18);
+  var steps = [3, 7, 11, 14, 18.5];
+  var idx = 0;
+  simTimer = setInterval(function() {
+    if (!activeDemoPos || idx >= steps.length) {
+      clearInterval(simTimer);
+      return;
+    }
+    var fakeSpot = spot + (steps[idx] / 0.52);
+    updateDemoPositionWithSpot(fakeSpot);
+    idx++;
+  }, 900);
+}
+
+function resetDemoBot() {
+  if (simTimer) clearInterval(simTimer);
+  demoBalance = 15000;
+  demoTrades = [];
+  activeDemoPos = null;
+  dailySlHits = 0;
+  document.getElementById('botHistoryList').innerHTML = '<div style="font-size:11px;color:#94a3b8;">Demo वॉलेट पुन्हा ₹15,000 वर रिसेट केले आहे.</div>';
+  updateBotUI();
+}
 
 function playLoudRingtone() {
   try {
@@ -306,13 +541,14 @@ function triggerAlert(isManualTest) {
 }
 
 function switchTab(n) {
-  for (var i = 1; i <= 3; i++) {
+  for (var i = 1; i <= 4; i++) {
     var sec = document.getElementById('tab' + i);
     var btn = document.getElementById('tBtn' + i);
     if (sec) sec.className = (i === n) ? 'section active' : 'section';
     if (btn) btn.className = (i === n) ? 'tab-btn active' : 'tab-btn';
   }
-  if (n === 2) calcOptionLevels();
+  if (n === 2) updateBotUI();
+  if (n === 3) calcOptionLevels();
 }
 
 function toggleAuto() {
@@ -469,7 +705,7 @@ function renderFootprintBox(opens, highs, lows, closes, vols) {
 
   var levels = [h, l + rng * 0.75, l + rng * 0.50, l + rng * 0.25, l];
   var weights = [0.14, 0.24, 0.28, 0.22, 0.12];
-  var bArr = [], sArr = [], totArr = [];
+  var bArr = [], sArr = [];
   var totalBuy = 0, totalSell = 0, maxTot = 0, pocIdx = 2;
 
   for (var i = 0; i < 5; i++) {
@@ -481,7 +717,6 @@ function renderFootprintBox(opens, highs, lows, closes, vols) {
     bArr.push(bVol);
     sArr.push(sVol);
     var tot = bVol + sVol;
-    totArr.push(tot);
     if (tot > maxTot) { maxTot = tot; pocIdx = i; }
     totalBuy += bVol;
     totalSell += sVol;
@@ -490,10 +725,8 @@ function renderFootprintBox(opens, highs, lows, closes, vols) {
   var buyStrongCount = 0, sellStrongCount = 0;
   var rowsHtml = '';
   for (var j = 0; j < 5; j++) {
-    var isBuyStrong = bArr[j] >= sArr[j] * 1.8;
-    var isSellStrong = sArr[j] >= bArr[j] * 1.8;
-    if (isBuyStrong) buyStrongCount++;
-    if (isSellStrong) sellStrongCount++;
+    if (bArr[j] >= sArr[j] * 1.8) buyStrongCount++;
+    if (sArr[j] >= bArr[j] * 1.8) sellStrongCount++;
 
     var isPoc = (j === pocIdx);
     var lvlClass = isPoc ? 'fp-lvl poc' : 'fp-lvl';
@@ -632,6 +865,8 @@ window.processMarketPayload = function(j5, j15) {
     dc.innerText = (chg >= 0 ? '+' : '') + chg.toFixed(2) + ' (' + (chgPct >= 0 ? '+' : '') + chgPct.toFixed(2) + '%)';
     dc.className = chg >= 0 ? 'green' : 'red';
 
+    updateDemoPositionWithSpot(price);
+
     var q5 = r5.indicators.quote[0];
     var q15 = r15.indicators.quote[0];
     var highs = [], lows = [], opens = [], closes = [], vols = [];
@@ -737,9 +972,10 @@ window.processMarketPayload = function(j5, j15) {
       if (lastAlertSig !== sigKeyL) {
         lastAlertSig = sigKeyL;
         triggerAlert(false);
+        openDemoPosition(cfg.name + ' ' + atm + ' CE', 'CE', price, cfg.lot, cfg.optSl, cfg.optTp);
       }
       sigBox.className = 'signal-card sig-long';
-      sigHeader.innerText = '✅ पक्का सिग्नल (🔔 रिंग + 📳 हेवी व्हायब्रेशन)';
+      sigHeader.innerText = '✅ पक्का सिग्नल (🔔 रिंग + 🤖 Demo बॉट खरेदी सक्रिय)';
       sigMain.innerText = '▲ संस्थात्मक तेजी (' + atm + ' CE खरेदी)';
       sigMain.className = 'green';
       sigSub.innerText = '1 Lot मध्ये +10 ते +18 pts टार्गेट (Cost-to-Cost Trail)';
@@ -754,9 +990,10 @@ window.processMarketPayload = function(j5, j15) {
       if (lastAlertSig !== sigKeyS) {
         lastAlertSig = sigKeyS;
         triggerAlert(false);
+        openDemoPosition(cfg.name + ' ' + atm + ' PE', 'PE', price, cfg.lot, cfg.optSl, cfg.optTp);
       }
       sigBox.className = 'signal-card sig-short';
-      sigHeader.innerText = '✅ पक्का सिग्नल (🔔 रिंग + 📳 हेवी व्हायब्रेशन)';
+      sigHeader.innerText = '✅ पक्का सिग्नल (🔔 रिंग + 🤖 Demo बॉट खरेदी सक्रिय)';
       sigMain.innerText = '▼ संस्थात्मक मंदी (' + atm + ' PE खरेदी)';
       sigMain.className = 'red';
       sigSub.innerText = '1 Lot मध्ये +10 ते +18 pts टार्गेट (Cost-to-Cost Trail)';
@@ -804,6 +1041,7 @@ window.processMarketPayload = function(j5, j15) {
 };
 
 calcOptionLevels();
+updateBotUI();
 
 setInterval(function() {
   var now = new Date();
