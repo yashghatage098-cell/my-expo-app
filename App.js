@@ -1,5 +1,5 @@
 import React, { useRef, useEffect } from 'react';
-import { SafeAreaView, StatusBar, StyleSheet, Vibration } from 'react-native';
+import { SafeAreaView, StatusBar, StyleSheet, Vibration, AppState } from 'react-native';
 import { WebView } from 'react-native-webview';
 
 const HTML_CONTENT = `<!DOCTYPE html>
@@ -7,7 +7,7 @@ const HTML_CONTENT = `<!DOCTYPE html>
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>YASH ANALYZER Pro v7.4 (Demo Algo)</title>
+<title>YASH ANALYZER Pro v7.5 (Background Engine)</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
   body { background: #070c16; color: #f8fafc; padding: 10px; padding-bottom: 65px; }
@@ -72,8 +72,8 @@ const HTML_CONTENT = `<!DOCTYPE html>
 </head>
 <body>
   <div class="header">
-    <div class="title">📈 YASH ANALYZER Pro v7.4</div>
-    <div class="subtitle">13-Layer AI + Pro Footprint + 🤖 ₹15k Demo Auto-Algo Bot</div>
+    <div class="title">📈 YASH ANALYZER Pro v7.5</div>
+    <div class="subtitle">13-Layer AI + Pro Footprint + 🤖 Demo Bot + 🔒 Screen-Off Background</div>
   </div>
 
   <div class="tabs">
@@ -87,16 +87,16 @@ const HTML_CONTENT = `<!DOCTYPE html>
   <div class="section active" id="tab1">
     <div class="gate-box">
       <div style="text-align:center;">
-        <div style="font-size:12px;font-weight:800;color:#4ade80;" id="autoLabel">🟢 ऑटो-रिफ्रेश: 0.5s</div>
+        <div style="font-size:12px;font-weight:800;color:#4ade80;" id="autoLabel">🟢 बॅकग्राउंड: चालू (5s)</div>
         <div style="font-size:11px;color:#e2e8f0;margin-top:3px;font-weight:700;" id="istClock">--:--:-- IST</div>
         <button type="button" class="auto-btn" id="autoToggleBtn" onclick="toggleAuto()">OFF करा</button>
         <button type="button" class="test-btn" onclick="triggerAlert(true)">🔔 रिंग + व्हायब्रेट टेस्ट</button>
       </div>
       <div class="gate-right">
-        <div style="font-weight:900;color:#38bdf8;">🤖 Demo Auto-Bot स्थिती: <span id="miniBotStatus" class="green">चालू (ON)</span></div>
+        <div style="font-weight:900;color:#38bdf8;">🔒 Screen-Off Engine + Demo Bot: <span id="miniBotStatus" class="green">ON</span></div>
         <div style="color:#cbd5e1;margin-top:3px;">
           • Demo शिल्लक: <b id="miniWallet" class="yellow">₹15,000</b> | नफा: <b id="miniPnl" class="green">₹0</b><br/>
-          • नियम: <b>1 Lot • SL -14 pts • +10 Trail • +18 Book</b><br/>
+          • स्क्रीन लॉक असतानाही दर <b>5 सेकंदांनी</b> स्कॅन व व्हायब्रेशन अलर्ट<br/>
           • स्थिती: <b id="miniPosText" style="color:#38bdf8;">नवीन सिग्नलची वाट पाहत आहे...</b>
         </div>
       </div>
@@ -114,7 +114,7 @@ const HTML_CONTENT = `<!DOCTYPE html>
       </div>
       <div class="card">
         <label>२. एन्ट्री टाईमफ्रेम</label>
-        <select id="tf" onchange="requestScan()">
+        <select id="tf" onchange="onIndexChange()">
           <option value="5m" selected>५ मिनिटे (15m Sync)</option>
           <option value="15m">१५ मिनिटे (Intraday)</option>
         </select>
@@ -327,17 +327,28 @@ const HTML_CONTENT = `<!DOCTYPE html>
 
 <script>
 var autoOn = true;
-var tick = 0;
 var diaryLogs = [];
 var lastAlertSig = '';
 
-/* DEMO AUTO-ALGO STATE */
 var botEnabled = true;
 var demoBalance = 15000;
 var demoTrades = [];
 var activeDemoPos = null;
 var dailySlHits = 0;
 var simTimer = null;
+
+function syncNativeConfig() {
+  var sym = document.getElementById('indexSym').value;
+  var tf = document.getElementById('tf').value;
+  if (window.ReactNativeWebView) {
+    window.ReactNativeWebView.postMessage(JSON.stringify({
+      type: 'CONFIG',
+      sym: sym,
+      tf: tf,
+      autoOn: autoOn
+    }));
+  }
+}
 
 function updateBotUI() {
   var netPnl = demoBalance - 15000;
@@ -395,12 +406,12 @@ function toggleBotPower() {
   if (botEnabled) {
     btn.innerText = 'बॉट: ON';
     btn.style.background = '#16a34a';
-    mSt.innerText = 'चालू (ON)';
+    mSt.innerText = 'ON';
     mSt.className = 'green';
   } else {
     btn.innerText = 'बॉट: OFF';
     btn.style.background = '#dc2626';
-    mSt.innerText = 'बंद (OFF)';
+    mSt.innerText = 'OFF';
     mSt.className = 'red';
   }
 }
@@ -558,18 +569,20 @@ function toggleAuto() {
   if (autoOn) {
     btn.innerText = 'OFF करा';
     btn.style.background = '#16a34a';
-    lbl.innerText = '🟢 ऑटो-रिफ्रेश: 0.5s';
+    lbl.innerText = '🟢 बॅकग्राउंड: चालू (5s)';
     lbl.style.color = '#4ade80';
   } else {
     btn.innerText = 'ON करा';
     btn.style.background = '#dc2626';
-    lbl.innerText = '🔴 ऑटो-रिफ्रेश बंद';
+    lbl.innerText = '🔴 बॅकग्राउंड बंद';
     lbl.style.color = '#f87171';
   }
+  syncNativeConfig();
 }
 
 function onIndexChange() {
   calcOptionLevels();
+  syncNativeConfig();
   requestScan();
 }
 
@@ -1047,21 +1060,74 @@ setInterval(function() {
   var now = new Date();
   var ist = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
   document.getElementById('istClock').innerText = ist.toTimeString().slice(0, 8) + ' IST';
-  if (autoOn) {
-    tick++;
-    if (tick % 10 === 0) requestScan();
-  }
-}, 500);
-
-setTimeout(requestScan, 600);
+}, 1000);
 </script>
 </body>
 </html>`;
 
+/* NATIVE BACKGROUND SIGNAL DETECTOR (Works even when screen is off) */
+function calcNativeEMA(arr, p) {
+  const k = 2 / (p + 1);
+  let val = arr[0];
+  for (let i = 1; i < arr.length; i++) {
+    val = arr[i] * k + val * (1 - k);
+  }
+  return val;
+}
+
+function checkNativeSignalAndVibrate(j5, j15, lastBgSigRef) {
+  try {
+    const r5 = j5.chart.result[0];
+    const r15 = j15.chart.result[0];
+    const price = r5.meta.regularMarketPrice;
+    const q5 = r5.indicators.quote[0];
+    const q15 = r15.indicators.quote[0];
+
+    const closes5 = q5.close.filter((v) => v !== null);
+    const highs5 = q5.high.filter((v) => v !== null);
+    const lows5 = q5.low.filter((v) => v !== null);
+    const vols5 = q5.volume.map((v) => v || 1);
+    const closes15 = q15.close.filter((v) => v !== null);
+
+    if (closes5.length < 22 || closes15.length < 22) return;
+
+    const e15_9 = calcNativeEMA(closes15, 9);
+    const e15_21 = calcNativeEMA(closes15, 21);
+    const bull15 = e15_9 > e15_21 && closes15[closes15.length - 1] > e15_21;
+    const bear15 = e15_9 < e15_21 && closes15[closes15.length - 1] < e15_21;
+
+    const e9 = calcNativeEMA(closes5, 9);
+    const e21 = calcNativeEMA(closes5, 21);
+
+    let pv = 0, tv = 0;
+    for (let i = 0; i < closes5.length; i++) {
+      const typ = ((highs5[i] || price) + (lows5[i] || price) + closes5[i]) / 3;
+      pv += typ * (vols5[i] || 1);
+      tv += (vols5[i] || 1);
+    }
+    const vwap = pv / (tv || 1);
+
+    const isBull = bull15 && price > vwap && e9 > e21;
+    const isBear = bear15 && price < vwap && e9 < e21;
+    const sigKey = isBull ? 'BG_LONG' : isBear ? 'BG_SHORT' : '';
+
+    if (sigKey && lastBgSigRef.current !== sigKey) {
+      lastBgSigRef.current = sigKey;
+      Vibration.vibrate([0, 700, 150, 700, 150, 800, 150, 900]);
+    } else if (!sigKey) {
+      lastBgSigRef.current = '';
+    }
+  } catch (e) {}
+}
+
 export default function App() {
   const webRef = useRef(null);
+  const configRef = useRef({ sym: '^NSEI', tf: '5m', autoOn: true });
+  const lastBgSigRef = useRef('');
 
-  const fetchIndianMarket = async (sym = '^NSEI', tf = '5m') => {
+  const fetchIndianMarket = async (symOverride, tfOverride) => {
+    const sym = symOverride || configRef.current.sym;
+    const tf = tfOverride || configRef.current.tf;
     try {
       const headers = { 'User-Agent': 'Mozilla/5.0' };
       const [r5, r15] = await Promise.all([
@@ -1070,16 +1136,42 @@ export default function App() {
       ]);
       const j5 = await r5.json();
       const j15 = await r15.json();
-      if (webRef.current && j5?.chart?.result && j15?.chart?.result) {
-        const js = `window.processMarketPayload(${JSON.stringify(j5)}, ${JSON.stringify(j15)}); true;`;
-        webRef.current.injectJavaScript(js);
+
+      if (j5?.chart?.result && j15?.chart?.result) {
+        // 1. Native check runs directly on JS thread even if WebView is paused during screen-off
+        checkNativeSignalAndVibrate(j5, j15, lastBgSigRef);
+
+        // 2. Also forward payload to WebView UI
+        if (webRef.current) {
+          const js = `window.processMarketPayload(${JSON.stringify(j5)}, ${JSON.stringify(j15)}); true;`;
+          webRef.current.injectJavaScript(js);
+        }
       }
     } catch (e) {}
   };
 
   useEffect(() => {
-    const t = setTimeout(() => fetchIndianMarket('^NSEI', '5m'), 900);
-    return () => clearTimeout(t);
+    const initTimer = setTimeout(() => fetchIndianMarket(), 800);
+
+    // Native 5-second background polling loop
+    const bgInterval = setInterval(() => {
+      if (configRef.current.autoOn) {
+        fetchIndianMarket();
+      }
+    }, 5000);
+
+    // Immediate refresh as soon as screen turns back ON
+    const sub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active' && configRef.current.autoOn) {
+        fetchIndianMarket();
+      }
+    });
+
+    return () => {
+      clearTimeout(initTimer);
+      clearInterval(bgInterval);
+      sub.remove();
+    };
   }, []);
 
   return (
@@ -1097,7 +1189,11 @@ export default function App() {
           try {
             const data = JSON.parse(event.nativeEvent.data);
             if (data.type === 'VIBRATE') {
-              Vibration.vibrate([0, 650, 150, 650, 150, 750, 150, 850]);
+              Vibration.vibrate([0, 700, 150, 700, 150, 800, 150, 900]);
+              return;
+            }
+            if (data.type === 'CONFIG') {
+              configRef.current = { sym: data.sym, tf: data.tf, autoOn: data.autoOn };
               return;
             }
             fetchIndianMarket(data.sym, data.tf);
