@@ -1066,12 +1066,23 @@ setInterval(function() {
 </body>
 </html>`;
 
-/* NATIVE BACKGROUND DEMO BOT + 20m SL COOL-DOWN + ASYNC STORAGE */
+/* NATIVE BACKGROUND DEMO BOT + TIME GUARD + ADX/RSI + 20m COOL-DOWN + ASYNC STORAGE */
 const STORAGE_KEY = "YASH_DEMO_BOT_STATE_V1";
 const COOLDOWN_MS = 20 * 60 * 1000; // 20 मिनिटे
 
 function getTodayIST() {
   return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+}
+
+function getISTTimeInfo() {
+  const now = new Date();
+  const ist = new Date(now.toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
+  const day = ist.getDay();
+  const mins = ist.getHours() * 60 + ist.getMinutes();
+  return {
+    isWeekend: day === 0 || day === 6,
+    mins
+  };
 }
 
 function calcNativeEMA(arr, p) {
@@ -1081,6 +1092,36 @@ function calcNativeEMA(arr, p) {
     val = arr[i] * k + val * (1 - k);
   }
   return val;
+}
+
+function calcNativeRSI(closes, p = 14) {
+  let g = 0, l = 0;
+  for (let i = closes.length - p; i < closes.length; i++) {
+    const d = closes[i] - closes[i - 1];
+    if (d >= 0) g += d; else l -= d;
+  }
+  if (l === 0) return 100;
+  return 100 - (100 / (1 + (g / p) / (l / p)));
+}
+
+function calcNativeADX(highs, lows, closes, p = 14) {
+  const trs = [], pdm = [], mdm = [];
+  for (let i = 1; i < closes.length; i++) {
+    trs.push(Math.max(highs[i] - lows[i], Math.abs(highs[i] - closes[i - 1]), Math.abs(lows[i] - closes[i - 1])));
+    const up = highs[i] - highs[i - 1];
+    const dn = lows[i - 1] - lows[i];
+    pdm.push(up > dn && up > 0 ? up : 0);
+    mdm.push(dn > up && dn > 0 ? dn : 0);
+  }
+  const dxArr = [];
+  for (let j = p; j <= trs.length; j++) {
+    const atr = trs.slice(j - p, j).reduce((a, b) => a + b, 0) / p;
+    const pdi = (pdm.slice(j - p, j).reduce((a, b) => a + b, 0) / p) / (atr || 1) * 100;
+    const mdi = (mdm.slice(j - p, j).reduce((a, b) => a + b, 0) / p) / (atr || 1) * 100;
+    dxArr.push(Math.abs(pdi - mdi) / ((pdi + mdi) || 1) * 100);
+  }
+  const rec = dxArr.slice(-p);
+  return rec.reduce((a, b) => a + b, 0) / (rec.length || 1);
 }
 
 async function saveBotState(st) {
@@ -1103,10 +1144,11 @@ function runNativeBotEngine(j5, j15, botRef, lastBgSigRef, sym) {
     const vols5 = q5.volume.map((v) => v || 1);
     const closes15 = q15.close.filter((v) => v !== null);
 
-    if (closes5.length < 22 || closes15.length < 22) return false;
+    if (closes5.length < 28 || closes15.length < 22) return false;
 
     const st = botRef.current;
     const today = getTodayIST();
+    const { isWeekend, mins } = getISTTimeInfo();
 
     // नवीन दिवस सुरू झाला असल्यास फक्त आजचे SL काउंट रिसेट करा
     if (st.lastDate !== today) {
@@ -1116,7 +1158,7 @@ function runNativeBotEngine(j5, j15, botRef, lastBgSigRef, sym) {
       saveBotState(st);
     }
 
-    // १. सक्रिय पोझिशन ट्रॅक करा
+    // १. सक्रिय पोझिशन ट्रॅक करा + 3:15 PM (915 mins) ऑटो स्क्वेअर-ऑफ
     if (st.activePos) {
       const pos = st.activePos;
       const spotMove = pos.side === "CE" ? (price - pos.entrySpot) : (pos.entrySpot - price);
@@ -1130,18 +1172,19 @@ function runNativeBotEngine(j5, j15, botRef, lastBgSigRef, sym) {
         saveBotState(st);
       }
 
-      if (pos.curOpt >= pos.tpOpt || pos.curOpt <= pos.slOpt) {
-        const exitOpt = pos.curOpt >= pos.tpOpt ? pos.tpOpt : pos.slOpt;
-        const isLoss = pos.curOpt < pos.tpOpt && !pos.trailed;
-        const reason = pos.curOpt >= pos.tpOpt
-          ? "🎯 Target Book (+18 pts)"
-          : (pos.trailed ? "🔒 Trailing SL Book" : "🛑 Stop Loss Hit");
+      const isEodSquareOff = mins >= 915; // 3:15 PM
+      if (isEodSquareOff || pos.curOpt >= pos.tpOpt || pos.curOpt <= pos.slOpt) {
+        const exitOpt = isEodSquareOff ? pos.curOpt : (pos.curOpt >= pos.tpOpt ? pos.tpOpt : pos.slOpt);
+        const isLoss = !isEodSquareOff && pos.curOpt < pos.tpOpt && !pos.trailed;
+        const reason = isEodSquareOff
+          ? "⏰ 3:15 PM Auto Square-Off"
+          : (pos.curOpt >= pos.tpOpt ? "🎯 Target Book (+18 pts)" : (pos.trailed ? "🔒 Trailing SL Book" : "🛑 Stop Loss Hit"));
         const finalPts = +(exitOpt - pos.buyOpt).toFixed(1);
         const netPnl = Math.round(finalPts * pos.qty) - 55;
         st.balance += netPnl;
-        if (netPnl < 0) {
+        if (netPnl < 0 && !isEodSquareOff) {
           st.dailySlHits++;
-          st.cooldownUntil = Date.now() + COOLDOWN_MS; // 20 मिनिटांचा Cool-down सुरू
+          st.cooldownUntil = Date.now() + COOLDOWN_MS;
         }
         st.trades.unshift({
           time: new Date().toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata" }),
@@ -1160,23 +1203,25 @@ function runNativeBotEngine(j5, j15, botRef, lastBgSigRef, sym) {
       return true;
     }
 
-    // २. २० मिनिटांचा Cool-down चालू असल्यास नवीन एन्ट्री ब्लॉक करा
-    if (st.cooldownUntil && Date.now() < st.cooldownUntil) {
+    // २. Time Guard: फक्त सोम-शुक्र 9:45 AM (585) ते 3:00 PM (900) दरम्यानच नवीन एन्ट्री
+    if (isWeekend || mins < 585 || mins >= 900) {
       return true;
     }
 
-    // ३. दिवसाचे २ SL पूर्ण झाले असल्यास नवीन एन्ट्री ब्लॉक करा
-    if (st.dailySlHits >= 2) {
+    // ३. २० मिनिटांचा Cool-down किंवा दिवसाचे २ SL पूर्ण असल्यास ब्लॉक करा
+    if ((st.cooldownUntil && Date.now() < st.cooldownUntil) || st.dailySlHits >= 2) {
       return true;
     }
 
-    // ४. नवीन एन्ट्री सिग्नल तपासा
+    // ४. मजबूत मल्टी-लेयर एन्ट्री सिग्नल (15m Trend + VWAP + 5m EMA + ADX 22+ + RSI)
     const e15_9 = calcNativeEMA(closes15, 9);
     const e15_21 = calcNativeEMA(closes15, 21);
     const bull15 = e15_9 > e15_21 && closes15[closes15.length - 1] > e15_21;
     const bear15 = e15_9 < e15_21 && closes15[closes15.length - 1] < e15_21;
     const e9 = calcNativeEMA(closes5, 9);
     const e21 = calcNativeEMA(closes5, 21);
+    const rsi = calcNativeRSI(closes5, 14);
+    const adx = calcNativeADX(highs5, lows5, closes5, 14);
 
     let pv = 0, tv = 0;
     for (let i = 0; i < closes5.length; i++) {
@@ -1186,8 +1231,8 @@ function runNativeBotEngine(j5, j15, botRef, lastBgSigRef, sym) {
     }
     const vwap = pv / (tv || 1);
 
-    const isBull = bull15 && price > vwap && e9 > e21;
-    const isBear = bear15 && price < vwap && e9 < e21;
+    const isBull = bull15 && price > vwap && e9 > e21 && adx >= 22 && rsi >= 52 && rsi <= 68;
+    const isBear = bear15 && price < vwap && e9 < e21 && adx >= 22 && rsi <= 48 && rsi >= 32;
     const sigKey = isBull ? "BG_LONG" : isBear ? "BG_SHORT" : "";
 
     if (sigKey && lastBgSigRef.current !== sigKey && st.enabled) {
@@ -1211,7 +1256,7 @@ function runNativeBotEngine(j5, j15, botRef, lastBgSigRef, sym) {
           slOpt: buyOpt - optSl,
           tpOpt: buyOpt + optTp,
           trailed: false,
-          note: "🔒 Background Auto-Buy — SL ₹" + (buyOpt - optSl).toFixed(1)
+          note: "🔒 Auto-Buy (ADX " + adx.toFixed(1) + " • RSI " + rsi.toFixed(0) + ") — SL ₹" + (buyOpt - optSl).toFixed(1)
         };
         saveBotState(st);
         Vibration.vibrate([0, 700, 150, 700, 150, 800, 150, 900]);
@@ -1245,6 +1290,9 @@ export default function App() {
     const remMins = st.cooldownUntil && Date.now() < st.cooldownUntil
       ? Math.ceil((st.cooldownUntil - Date.now()) / 60000)
       : 0;
+    const { isWeekend, mins } = getISTTimeInfo();
+    const isOutsideHours = isWeekend || mins < 585 || mins >= 900;
+
     const js = `
       demoBalance = ${st.balance};
       demoTrades = ${JSON.stringify(st.trades)};
@@ -1256,6 +1304,11 @@ export default function App() {
         var mp = document.getElementById("miniPosText");
         if (pb) pb.innerHTML = "<span class='yellow'><b>⏳ SL नंतर 20 मिनिटांचा Cool-down सुरू आहे (${remMins} मिनिटे बाकी). नवीन ट्रेड थांबवला आहे.</b></span>";
         if (mp) mp.innerText = "⏳ Cool-down: ${remMins}m बाकी";
+      } else if (${isOutsideHours} && !activeDemoPos && dailySlHits < 2) {
+        var pb2 = document.getElementById("activePosBody");
+        var mp2 = document.getElementById("miniPosText");
+        if (pb2) pb2.innerHTML = "<span class='blue'><b>⏰ Time Guard सक्रिय (9:45 AM – 3:00 PM). या वेळेबाहेर नवीन ट्रेड घेतला जाणार नाही.</b></span>";
+        if (mp2) mp2.innerText = "⏰ Time Guard (9:45–3:00)";
       }
       true;
     `;
@@ -1286,7 +1339,6 @@ export default function App() {
   };
 
   useEffect(() => {
-    // अ‍ॅप उघडताच फोनमधून सेव्ह झालेला डेटा लोड करा
     AsyncStorage.getItem(STORAGE_KEY).then((raw) => {
       if (raw) {
         try {
