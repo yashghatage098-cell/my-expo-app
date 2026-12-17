@@ -1,6 +1,7 @@
 import React, { useRef, useEffect } from 'react';
 import { SafeAreaView, StatusBar, StyleSheet, Vibration, AppState } from 'react-native';
 import { WebView } from 'react-native-webview';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const HTML_CONTENT = `<!DOCTYPE html>
 <html lang="mr">
@@ -1065,7 +1066,14 @@ setInterval(function() {
 </body>
 </html>`;
 
-/* NATIVE BACKGROUND DEMO BOT + SIGNAL DETECTOR (Runs even when screen is OFF) */
+/* NATIVE BACKGROUND DEMO BOT + 20m SL COOL-DOWN + ASYNC STORAGE */
+const STORAGE_KEY = "YASH_DEMO_BOT_STATE_V1";
+const COOLDOWN_MS = 20 * 60 * 1000; // 20 मिनिटे
+
+function getTodayIST() {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+}
+
 function calcNativeEMA(arr, p) {
   const k = 2 / (p + 1);
   let val = arr[0];
@@ -1073,6 +1081,12 @@ function calcNativeEMA(arr, p) {
     val = arr[i] * k + val * (1 - k);
   }
   return val;
+}
+
+async function saveBotState(st) {
+  try {
+    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(st));
+  } catch (e) {}
 }
 
 function runNativeBotEngine(j5, j15, botRef, lastBgSigRef, sym) {
@@ -1089,11 +1103,20 @@ function runNativeBotEngine(j5, j15, botRef, lastBgSigRef, sym) {
     const vols5 = q5.volume.map((v) => v || 1);
     const closes15 = q15.close.filter((v) => v !== null);
 
-    if (closes5.length < 22 || closes15.length < 22) return;
+    if (closes5.length < 22 || closes15.length < 22) return false;
 
     const st = botRef.current;
+    const today = getTodayIST();
 
-    // 1. Track active position natively even when screen is OFF
+    // नवीन दिवस सुरू झाला असल्यास फक्त आजचे SL काउंट रिसेट करा
+    if (st.lastDate !== today) {
+      st.lastDate = today;
+      st.dailySlHits = 0;
+      st.cooldownUntil = 0;
+      saveBotState(st);
+    }
+
+    // १. सक्रिय पोझिशन ट्रॅक करा
     if (st.activePos) {
       const pos = st.activePos;
       const spotMove = pos.side === "CE" ? (price - pos.entrySpot) : (pos.entrySpot - price);
@@ -1104,17 +1127,22 @@ function runNativeBotEngine(j5, j15, botRef, lastBgSigRef, sym) {
         pos.trailed = true;
         pos.slOpt = pos.buyOpt + 2;
         pos.note = "🔒 +10 pts पूर्ण! SL ₹" + pos.slOpt.toFixed(1) + " वर लॉक";
+        saveBotState(st);
       }
 
       if (pos.curOpt >= pos.tpOpt || pos.curOpt <= pos.slOpt) {
         const exitOpt = pos.curOpt >= pos.tpOpt ? pos.tpOpt : pos.slOpt;
+        const isLoss = pos.curOpt < pos.tpOpt && !pos.trailed;
         const reason = pos.curOpt >= pos.tpOpt
           ? "🎯 Target Book (+18 pts)"
           : (pos.trailed ? "🔒 Trailing SL Book" : "🛑 Stop Loss Hit");
         const finalPts = +(exitOpt - pos.buyOpt).toFixed(1);
         const netPnl = Math.round(finalPts * pos.qty) - 55;
         st.balance += netPnl;
-        if (netPnl < 0) st.dailySlHits++;
+        if (netPnl < 0) {
+          st.dailySlHits++;
+          st.cooldownUntil = Date.now() + COOLDOWN_MS; // 20 मिनिटांचा Cool-down सुरू
+        }
         st.trades.unshift({
           time: new Date().toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata" }),
           contract: pos.contract,
@@ -1123,15 +1151,26 @@ function runNativeBotEngine(j5, j15, botRef, lastBgSigRef, sym) {
           sell: exitOpt.toFixed(1),
           pts: finalPts,
           pnl: netPnl,
-          reason
+          reason: isLoss ? reason + " (20m Cool-down)" : reason
         });
         st.activePos = null;
+        saveBotState(st);
         Vibration.vibrate([0, 700, 150, 700, 150, 800, 150, 900]);
       }
-      return;
+      return true;
     }
 
-    // 2. Check new entry signal natively
+    // २. २० मिनिटांचा Cool-down चालू असल्यास नवीन एन्ट्री ब्लॉक करा
+    if (st.cooldownUntil && Date.now() < st.cooldownUntil) {
+      return true;
+    }
+
+    // ३. दिवसाचे २ SL पूर्ण झाले असल्यास नवीन एन्ट्री ब्लॉक करा
+    if (st.dailySlHits >= 2) {
+      return true;
+    }
+
+    // ४. नवीन एन्ट्री सिग्नल तपासा
     const e15_9 = calcNativeEMA(closes15, 9);
     const e15_21 = calcNativeEMA(closes15, 21);
     const bull15 = e15_9 > e15_21 && closes15[closes15.length - 1] > e15_21;
@@ -1151,7 +1190,7 @@ function runNativeBotEngine(j5, j15, botRef, lastBgSigRef, sym) {
     const isBear = bear15 && price < vwap && e9 < e21;
     const sigKey = isBull ? "BG_LONG" : isBear ? "BG_SHORT" : "";
 
-    if (sigKey && lastBgSigRef.current !== sigKey && st.enabled && st.dailySlHits < 2) {
+    if (sigKey && lastBgSigRef.current !== sigKey && st.enabled) {
       lastBgSigRef.current = sigKey;
       const step = sym === "^NSEBANK" || sym === "^BSESN" ? 100 : 50;
       const qty = sym === "^NSEBANK" ? 30 : (sym === "^BSESN" ? 20 : 75);
@@ -1174,29 +1213,50 @@ function runNativeBotEngine(j5, j15, botRef, lastBgSigRef, sym) {
           trailed: false,
           note: "🔒 Background Auto-Buy — SL ₹" + (buyOpt - optSl).toFixed(1)
         };
+        saveBotState(st);
         Vibration.vibrate([0, 700, 150, 700, 150, 800, 150, 900]);
       }
     } else if (!sigKey) {
       lastBgSigRef.current = "";
     }
-  } catch (e) {}
+    return true;
+  } catch (e) {
+    return false;
+  }
 }
 
 export default function App() {
   const webRef = useRef(null);
   const configRef = useRef({ sym: "^NSEI", tf: "5m", autoOn: true });
   const lastBgSigRef = useRef("");
-  const botRef = useRef({ enabled: true, balance: 15000, trades: [], activePos: null, dailySlHits: 0 });
+  const botRef = useRef({
+    enabled: true,
+    balance: 15000,
+    trades: [],
+    activePos: null,
+    dailySlHits: 0,
+    cooldownUntil: 0,
+    lastDate: getTodayIST()
+  });
 
   const syncStateToWebView = () => {
     if (!webRef.current) return;
     const st = botRef.current;
+    const remMins = st.cooldownUntil && Date.now() < st.cooldownUntil
+      ? Math.ceil((st.cooldownUntil - Date.now()) / 60000)
+      : 0;
     const js = `
       demoBalance = ${st.balance};
       demoTrades = ${JSON.stringify(st.trades)};
       activeDemoPos = ${JSON.stringify(st.activePos)};
       dailySlHits = ${st.dailySlHits};
       updateBotUI();
+      if (${remMins} > 0 && !activeDemoPos && dailySlHits < 2) {
+        var pb = document.getElementById("activePosBody");
+        var mp = document.getElementById("miniPosText");
+        if (pb) pb.innerHTML = "<span class='yellow'><b>⏳ SL नंतर 20 मिनिटांचा Cool-down सुरू आहे (${remMins} मिनिटे बाकी). नवीन ट्रेड थांबवला आहे.</b></span>";
+        if (mp) mp.innerText = "⏳ Cool-down: ${remMins}m बाकी";
+      }
       true;
     `;
     webRef.current.injectJavaScript(js);
@@ -1226,7 +1286,25 @@ export default function App() {
   };
 
   useEffect(() => {
-    const initTimer = setTimeout(() => fetchIndianMarket(), 800);
+    // अ‍ॅप उघडताच फोनमधून सेव्ह झालेला डेटा लोड करा
+    AsyncStorage.getItem(STORAGE_KEY).then((raw) => {
+      if (raw) {
+        try {
+          const saved = JSON.parse(raw);
+          const today = getTodayIST();
+          botRef.current = {
+            ...botRef.current,
+            ...saved,
+            dailySlHits: saved.lastDate === today ? (saved.dailySlHits || 0) : 0,
+            cooldownUntil: saved.lastDate === today ? (saved.cooldownUntil || 0) : 0,
+            lastDate: today
+          };
+          syncStateToWebView();
+        } catch (e) {}
+      }
+    });
+
+    const initTimer = setTimeout(() => fetchIndianMarket(), 900);
     const bgInterval = setInterval(() => {
       if (configRef.current.autoOn) fetchIndianMarket();
     }, 5000);
