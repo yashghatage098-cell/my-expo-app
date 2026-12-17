@@ -1065,7 +1065,7 @@ setInterval(function() {
 </body>
 </html>`;
 
-/* NATIVE BACKGROUND SIGNAL DETECTOR (Works even when screen is off) */
+/* NATIVE BACKGROUND DEMO BOT + SIGNAL DETECTOR (Runs even when screen is OFF) */
 function calcNativeEMA(arr, p) {
   const k = 2 / (p + 1);
   let val = arr[0];
@@ -1075,7 +1075,7 @@ function calcNativeEMA(arr, p) {
   return val;
 }
 
-function checkNativeSignalAndVibrate(j5, j15, lastBgSigRef) {
+function runNativeBotEngine(j5, j15, botRef, lastBgSigRef, sym) {
   try {
     const r5 = j5.chart.result[0];
     const r15 = j15.chart.result[0];
@@ -1091,11 +1091,51 @@ function checkNativeSignalAndVibrate(j5, j15, lastBgSigRef) {
 
     if (closes5.length < 22 || closes15.length < 22) return;
 
+    const st = botRef.current;
+
+    // 1. Track active position natively even when screen is OFF
+    if (st.activePos) {
+      const pos = st.activePos;
+      const spotMove = pos.side === "CE" ? (price - pos.entrySpot) : (pos.entrySpot - price);
+      pos.curOpt = Math.max(5, pos.buyOpt + spotMove * 0.52);
+      const pts = pos.curOpt - pos.buyOpt;
+
+      if (pts >= 10 && !pos.trailed) {
+        pos.trailed = true;
+        pos.slOpt = pos.buyOpt + 2;
+        pos.note = "🔒 +10 pts पूर्ण! SL ₹" + pos.slOpt.toFixed(1) + " वर लॉक";
+      }
+
+      if (pos.curOpt >= pos.tpOpt || pos.curOpt <= pos.slOpt) {
+        const exitOpt = pos.curOpt >= pos.tpOpt ? pos.tpOpt : pos.slOpt;
+        const reason = pos.curOpt >= pos.tpOpt
+          ? "🎯 Target Book (+18 pts)"
+          : (pos.trailed ? "🔒 Trailing SL Book" : "🛑 Stop Loss Hit");
+        const finalPts = +(exitOpt - pos.buyOpt).toFixed(1);
+        const netPnl = Math.round(finalPts * pos.qty) - 55;
+        st.balance += netPnl;
+        if (netPnl < 0) st.dailySlHits++;
+        st.trades.unshift({
+          time: new Date().toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata" }),
+          contract: pos.contract,
+          qty: pos.qty,
+          buy: pos.buyOpt.toFixed(1),
+          sell: exitOpt.toFixed(1),
+          pts: finalPts,
+          pnl: netPnl,
+          reason
+        });
+        st.activePos = null;
+        Vibration.vibrate([0, 700, 150, 700, 150, 800, 150, 900]);
+      }
+      return;
+    }
+
+    // 2. Check new entry signal natively
     const e15_9 = calcNativeEMA(closes15, 9);
     const e15_21 = calcNativeEMA(closes15, 21);
     const bull15 = e15_9 > e15_21 && closes15[closes15.length - 1] > e15_21;
     const bear15 = e15_9 < e15_21 && closes15[closes15.length - 1] < e15_21;
-
     const e9 = calcNativeEMA(closes5, 9);
     const e21 = calcNativeEMA(closes5, 21);
 
@@ -1109,27 +1149,64 @@ function checkNativeSignalAndVibrate(j5, j15, lastBgSigRef) {
 
     const isBull = bull15 && price > vwap && e9 > e21;
     const isBear = bear15 && price < vwap && e9 < e21;
-    const sigKey = isBull ? 'BG_LONG' : isBear ? 'BG_SHORT' : '';
+    const sigKey = isBull ? "BG_LONG" : isBear ? "BG_SHORT" : "";
 
-    if (sigKey && lastBgSigRef.current !== sigKey) {
+    if (sigKey && lastBgSigRef.current !== sigKey && st.enabled && st.dailySlHits < 2) {
       lastBgSigRef.current = sigKey;
-      Vibration.vibrate([0, 700, 150, 700, 150, 800, 150, 900]);
+      const step = sym === "^NSEBANK" || sym === "^BSESN" ? 100 : 50;
+      const qty = sym === "^NSEBANK" ? 30 : (sym === "^BSESN" ? 20 : 75);
+      const optSl = sym === "^NSEBANK" ? 32 : (sym === "^BSESN" ? 38 : 14);
+      const optTp = sym === "^NSEBANK" ? 45 : (sym === "^BSESN" ? 55 : 18);
+      const atm = Math.round(price / step) * step;
+      const side = isBull ? "CE" : "PE";
+      const buyOpt = 132.0;
+
+      if (st.balance >= buyOpt * qty) {
+        st.activePos = {
+          contract: (sym === "^NSEBANK" ? "BANKNIFTY " : sym === "^BSESN" ? "SENSEX " : "NIFTY 50 ") + atm + " " + side,
+          side,
+          entrySpot: price,
+          qty,
+          buyOpt,
+          curOpt: buyOpt,
+          slOpt: buyOpt - optSl,
+          tpOpt: buyOpt + optTp,
+          trailed: false,
+          note: "🔒 Background Auto-Buy — SL ₹" + (buyOpt - optSl).toFixed(1)
+        };
+        Vibration.vibrate([0, 700, 150, 700, 150, 800, 150, 900]);
+      }
     } else if (!sigKey) {
-      lastBgSigRef.current = '';
+      lastBgSigRef.current = "";
     }
   } catch (e) {}
 }
 
 export default function App() {
   const webRef = useRef(null);
-  const configRef = useRef({ sym: '^NSEI', tf: '5m', autoOn: true });
-  const lastBgSigRef = useRef('');
+  const configRef = useRef({ sym: "^NSEI", tf: "5m", autoOn: true });
+  const lastBgSigRef = useRef("");
+  const botRef = useRef({ enabled: true, balance: 15000, trades: [], activePos: null, dailySlHits: 0 });
+
+  const syncStateToWebView = () => {
+    if (!webRef.current) return;
+    const st = botRef.current;
+    const js = `
+      demoBalance = ${st.balance};
+      demoTrades = ${JSON.stringify(st.trades)};
+      activeDemoPos = ${JSON.stringify(st.activePos)};
+      dailySlHits = ${st.dailySlHits};
+      updateBotUI();
+      true;
+    `;
+    webRef.current.injectJavaScript(js);
+  };
 
   const fetchIndianMarket = async (symOverride, tfOverride) => {
     const sym = symOverride || configRef.current.sym;
     const tf = tfOverride || configRef.current.tf;
     try {
-      const headers = { 'User-Agent': 'Mozilla/5.0' };
+      const headers = { "User-Agent": "Mozilla/5.0" };
       const [r5, r15] = await Promise.all([
         fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=${tf}&range=5d&_t=${Date.now()}`, { headers }),
         fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=15m&range=5d&_t=${Date.now()}`, { headers })
@@ -1138,10 +1215,8 @@ export default function App() {
       const j15 = await r15.json();
 
       if (j5?.chart?.result && j15?.chart?.result) {
-        // 1. Native check runs directly on JS thread even if WebView is paused during screen-off
-        checkNativeSignalAndVibrate(j5, j15, lastBgSigRef);
-
-        // 2. Also forward payload to WebView UI
+        runNativeBotEngine(j5, j15, botRef, lastBgSigRef, sym);
+        syncStateToWebView();
         if (webRef.current) {
           const js = `window.processMarketPayload(${JSON.stringify(j5)}, ${JSON.stringify(j15)}); true;`;
           webRef.current.injectJavaScript(js);
@@ -1152,21 +1227,15 @@ export default function App() {
 
   useEffect(() => {
     const initTimer = setTimeout(() => fetchIndianMarket(), 800);
-
-    // Native 5-second background polling loop
     const bgInterval = setInterval(() => {
-      if (configRef.current.autoOn) {
-        fetchIndianMarket();
-      }
+      if (configRef.current.autoOn) fetchIndianMarket();
     }, 5000);
-
-    // Immediate refresh as soon as screen turns back ON
-    const sub = AppState.addEventListener('change', (nextState) => {
-      if (nextState === 'active' && configRef.current.autoOn) {
-        fetchIndianMarket();
+    const sub = AppState.addEventListener("change", (nextState) => {
+      if (nextState === "active") {
+        syncStateToWebView();
+        if (configRef.current.autoOn) fetchIndianMarket();
       }
     });
-
     return () => {
       clearTimeout(initTimer);
       clearInterval(bgInterval);
@@ -1182,17 +1251,17 @@ export default function App() {
         javaScriptEnabled={true}
         domStorageEnabled={true}
         mediaPlaybackRequiresUserAction={false}
-        originWhitelist={['*']}
+        originWhitelist={["*"]}
         source={{ html: HTML_CONTENT }}
         style={styles.webview}
         onMessage={(event) => {
           try {
             const data = JSON.parse(event.nativeEvent.data);
-            if (data.type === 'VIBRATE') {
+            if (data.type === "VIBRATE") {
               Vibration.vibrate([0, 700, 150, 700, 150, 800, 150, 900]);
               return;
             }
-            if (data.type === 'CONFIG') {
+            if (data.type === "CONFIG") {
               configRef.current = { sym: data.sym, tf: data.tf, autoOn: data.autoOn };
               return;
             }
@@ -1205,6 +1274,6 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#070c16' },
-  webview: { flex: 1, backgroundColor: '#070c16' },
+  container: { flex: 1, backgroundColor: "#070c16" },
+  webview: { flex: 1, backgroundColor: "#070c16" },
 });
