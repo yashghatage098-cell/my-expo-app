@@ -243,8 +243,8 @@ const HTML_CONTENT = `<!DOCTYPE html>
       <div style="font-size:12px;font-weight:900;color:#facc15;margin-bottom:4px;">⚙️ बॉटचे ऑटो-ट्रेडिंग नियम (Locked):</div>
       <div style="font-size:11px;color:#cbd5e1;line-height:1.6;">
         • <b>ऑटो एन्ट्री:</b> पक्का 13-Layer + Footprint सिग्नल आल्यावर 1 Lot (₹130 ATM प्रीमियम) आपोआप खरेदी.<br/>
-        • <b>ऑटो सुरक्षा (Trailing):</b> +10 pts नफा होताच SL खरेदी किमतीच्या +2 pts वर लॉक होतो.<br/>
-        • <b>ऑटो एक्झिट:</b> +18 pts टार्गेट पूर्ण होताच किंवा -14 pts SL लागताच ऑटो-बुक (₹55 ब्रोकरेज वजा करून).<br/>
+        • <b>ऑटो सुरक्षा (Trailing):</b> +7 pts नफा होताच SL खरेदी किमतीच्या +1.5 pts वर लॉक होतो.<br/>
+        • <b>ऑटो एक्झिट:</b> +12 pts टार्गेट पूर्ण होताच किंवा -10 pts SL लागताच ऑटो-बुक (₹55 ब्रोकरेज वजा करून).<br/>
         • <b>दैनंदिन मर्यादा:</b> दिवसात २ SL लागल्यास बॉट आपोआप बंद होतो.
       </div>
     </div>
@@ -450,7 +450,7 @@ function updateDemoPositionWithSpot(spotPrice) {
   }
 
   if (activeDemoPos.curOpt >= activeDemoPos.tpOpt) {
-    closeDemoPosition(activeDemoPos.tpOpt, '🎯 Target Book (+18 pts)');
+    closeDemoPosition(activeDemoPos.tpOpt, '🎯 Target Book (+12 pts Scalp)');
   } else if (activeDemoPos.curOpt <= activeDemoPos.slOpt) {
     closeDemoPosition(activeDemoPos.slOpt, activeDemoPos.trailed ? '🔒 Trailing SL Book' : '🛑 Stop Loss Hit');
   } else {
@@ -1165,10 +1165,10 @@ function runNativeBotEngine(j5, j15, botRef, lastBgSigRef, sym) {
       pos.curOpt = Math.max(5, pos.buyOpt + spotMove * 0.52);
       const pts = pos.curOpt - pos.buyOpt;
 
-      if (pts >= 10 && !pos.trailed) {
+      if (pts >= 7 && !pos.trailed) {
         pos.trailed = true;
-        pos.slOpt = pos.buyOpt + 2;
-        pos.note = "🔒 +10 pts पूर्ण! SL ₹" + pos.slOpt.toFixed(1) + " वर लॉक";
+        pos.slOpt = pos.buyOpt + 1.5;
+        pos.note = "🔒 +7 pts पूर्ण! SL ₹" + pos.slOpt.toFixed(1) + " वर लॉक";
         saveBotState(st);
       }
 
@@ -1178,7 +1178,7 @@ function runNativeBotEngine(j5, j15, botRef, lastBgSigRef, sym) {
         const isLoss = !isEodSquareOff && pos.curOpt < pos.tpOpt && !pos.trailed;
         const reason = isEodSquareOff
           ? "⏰ 3:15 PM Auto Square-Off"
-          : (pos.curOpt >= pos.tpOpt ? "🎯 Target Book (+18 pts)" : (pos.trailed ? "🔒 Trailing SL Book" : "🛑 Stop Loss Hit"));
+          : (pos.curOpt >= pos.tpOpt ? "🎯 Target Book (+12 pts Scalp)" : (pos.trailed ? "🔒 Trailing SL Book" : "🛑 Stop Loss Hit"));
         const finalPts = +(exitOpt - pos.buyOpt).toFixed(1);
         const netPnl = Math.round(finalPts * pos.qty) - 55;
         st.balance += netPnl;
@@ -1239,8 +1239,8 @@ function runNativeBotEngine(j5, j15, botRef, lastBgSigRef, sym) {
       lastBgSigRef.current = sigKey;
       const step = sym === "^NSEBANK" || sym === "^BSESN" ? 100 : 50;
       const qty = sym === "^NSEBANK" ? 30 : (sym === "^BSESN" ? 20 : 75);
-      const optSl = sym === "^NSEBANK" ? 32 : (sym === "^BSESN" ? 38 : 14);
-      const optTp = sym === "^NSEBANK" ? 45 : (sym === "^BSESN" ? 55 : 18);
+      const optSl = sym === "^NSEBANK" ? 22 : (sym === "^BSESN" ? 26 : 10);
+      const optTp = sym === "^NSEBANK" ? 28 : (sym === "^BSESN" ? 34 : 12);
       const atm = Math.round(price / step) * step;
       const side = isBull ? "CE" : "PE";
       const buyOpt = 132.0;
