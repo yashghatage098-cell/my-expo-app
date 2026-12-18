@@ -1318,21 +1318,12 @@ export default function App() {
         }
       };
       try {
-        if (Platform.OS === "android" && BackgroundService && typeof BackgroundService.isRunning === "function" && !BackgroundService.isRunning()) {
-          await BackgroundService.start(bgTask, {
-            taskName: "YashAnalyzerBot",
-            taskTitle: "YASH ANALYZER Pro • Background Bot चालू",
-            taskDesc: "9:45–3:00 Time Guard • ADX 22+ & RSI Live Scan",
-            taskIcon: { name: "ic_launcher", type: "mipmap" },
-            color: "#0284c7",
-            parameters: { delay: 5000 }
-          });
-        }
+        // BackgroundService temporarily disabled for crash test
       } catch (e) {}
     };
     startForegroundEngine();
     const fallbackInterval = setInterval(() => {
-      if (!BackgroundService.isRunning() && configRef.current.autoOn) fetchIndianMarket();
+      if (true && configRef.current.autoOn) fetchIndianMarket();
     }, 5000);
     const sub = AppState.addEventListener("change", (nextState) => {
       if (nextState === "active") {
