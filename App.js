@@ -1091,25 +1091,14 @@ const STORAGE_KEY = "YASH_DEMO_BOT_STATE_V2";
 const COOLDOWN_MS = 20 * 60 * 1000;
 function getISTParts() {
   const now = new Date();
-  const fmt = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Kolkata",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    weekday: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false
-  });
-  const parts = {};
-  for (const p of fmt.formatToParts(now)) parts[p.type] = p.value;
-  const hour = parseInt(parts.hour || "0", 10) % 24;
-  const minute = parseInt(parts.minute || "0", 10);
+  const istTime = new Date(now.getTime() + (now.getTimezoneOffset() * 60000) + (5.5 * 3600000));
+  const hour = istTime.getHours();
+  const minute = istTime.getMinutes();
   const mins = hour * 60 + minute;
-  const isWeekend = parts.weekday === "Sat" || parts.weekday === "Sun";
-  const today = parts.year + "-" + parts.month + "-" + parts.day;
-  const timeStr = parts.hour + ":" + parts.minute + ":" + parts.second;
+  const day = istTime.getDay();
+  const isWeekend = day === 0 || day === 6;
+  const today = istTime.getFullYear() + "-" + String(istTime.getMonth() + 1).padStart(2, "0") + "-" + String(istTime.getDate()).padStart(2, "0");
+  const timeStr = String(hour).padStart(2, "0") + ":" + String(minute).padStart(2, "0") + ":" + String(istTime.getSeconds()).padStart(2, "0");
   return { today, mins, isWeekend, timeStr };
 }
 function calcNativeEMA(arr, p) {
@@ -1329,7 +1318,7 @@ export default function App() {
         }
       };
       try {
-        if (Platform.OS === "android" && !BackgroundService.isRunning()) {
+        if (Platform.OS === "android" && BackgroundService && typeof BackgroundService.isRunning === "function" && !BackgroundService.isRunning()) {
           await BackgroundService.start(bgTask, {
             taskName: "YashAnalyzerBot",
             taskTitle: "YASH ANALYZER Pro • Background Bot चालू",
