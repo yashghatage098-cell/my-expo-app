@@ -1,8 +1,8 @@
-import React, { useRef, useEffect } from 'react';
-import { SafeAreaView, StatusBar, StyleSheet, Vibration, AppState } from 'react-native';
-import { WebView } from 'react-native-webview';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-
+import React, { useRef, useEffect } from "react";
+import { SafeAreaView, StatusBar, StyleSheet, Vibration, AppState, Platform } from "react-native";
+import { WebView } from "react-native-webview";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import BackgroundService from "react-native-background-actions";
 const HTML_CONTENT = `<!DOCTYPE html>
 <html lang="mr">
 <head>
@@ -1063,122 +1063,154 @@ setInterval(function() {
   document.getElementById('istClock').innerText = ist.toTimeString().slice(0, 8) + ' IST';
 }, 1000);
 </script>
+<script>
+(function() {
+ function postToNative(payload) {
+ try { if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(payload)); } catch (e) {}
+ }
+ window.addEventListener("load", function() {
+ var origReset = window.resetDemoBot;
+ window.resetDemoBot = function() { if (typeof origReset === "function") origReset(); postToNative({ type: "RESET_BOT" }); };
+ var origTest = window.runDemoTestTrade || window.testDemoTrade;
+ if (typeof origTest === "function") {
+ var fnName = window.runDemoTestTrade ? "runDemoTestTrade" : "testDemoTrade";
+ window[fnName] = function() { origTest(); postToNative({ type: "TEST_TRADE" }); };
+ }
+ var origToggleBot = window.toggleDemoBot;
+ if (typeof origToggleBot === "function") {
+ window.toggleDemoBot = function() { origToggleBot(); postToNative({ type: "TOGGLE_BOT", enabled: typeof demoBotOn !== "undefined" ? demoBotOn : true }); };
+ }
+ });
+})();
+</script>
 </body>
 </html>`;
 
-/* NATIVE BACKGROUND DEMO BOT + TIME GUARD + ADX/RSI + 20m COOL-DOWN + ASYNC STORAGE */
-const STORAGE_KEY = "YASH_DEMO_BOT_STATE_V1";
-const COOLDOWN_MS = 20 * 60 * 1000; // 20 मिनिटे
-
-function getTodayIST() {
-  return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-}
-
-function getISTTimeInfo() {
+/* NATIVE BACKGROUND DEMO BOT + FOREGROUND SERVICE + IST TIME GUARD + WILDER ADX/RSI + ASYNC STORAGE */
+const STORAGE_KEY = "YASH_DEMO_BOT_STATE_V2";
+const COOLDOWN_MS = 20 * 60 * 1000;
+function getISTParts() {
   const now = new Date();
-  const ist = new Date(now.toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
-  const day = ist.getDay();
-  const mins = ist.getHours() * 60 + ist.getMinutes();
-  return {
-    isWeekend: day === 0 || day === 6,
-    mins
-  };
+  const fmt = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false
+  });
+  const parts = {};
+  for (const p of fmt.formatToParts(now)) parts[p.type] = p.value;
+  const hour = parseInt(parts.hour || "0", 10) % 24;
+  const minute = parseInt(parts.minute || "0", 10);
+  const mins = hour * 60 + minute;
+  const isWeekend = parts.weekday === "Sat" || parts.weekday === "Sun";
+  const today = parts.year + "-" + parts.month + "-" + parts.day;
+  const timeStr = parts.hour + ":" + parts.minute + ":" + parts.second;
+  return { today, mins, isWeekend, timeStr };
 }
-
 function calcNativeEMA(arr, p) {
+  if (!arr || arr.length === 0) return 0;
   const k = 2 / (p + 1);
   let val = arr[0];
-  for (let i = 1; i < arr.length; i++) {
-    val = arr[i] * k + val * (1 - k);
-  }
+  for (let i = 1; i < arr.length; i++) val = arr[i] * k + val * (1 - k);
   return val;
 }
-
-function calcNativeRSI(closes, p = 14) {
-  let g = 0, l = 0;
-  for (let i = closes.length - p; i < closes.length; i++) {
-    const d = closes[i] - closes[i - 1];
-    if (d >= 0) g += d; else l -= d;
+function calcWilderRSI(closes, p = 14) {
+  if (!closes || closes.length <= p) return 50;
+  let avgGain = 0, avgLoss = 0;
+  for (let i = 1; i <= p; i++) {
+    const diff = closes[i] - closes[i - 1];
+    if (diff >= 0) avgGain += diff; else avgLoss -= diff;
   }
-  if (l === 0) return 100;
-  return 100 - (100 / (1 + (g / p) / (l / p)));
+  avgGain /= p;
+  avgLoss /= p;
+  for (let i = p + 1; i < closes.length; i++) {
+    const diff = closes[i] - closes[i - 1];
+    avgGain = (avgGain * (p - 1) + (diff > 0 ? diff : 0)) / p;
+    avgLoss = (avgLoss * (p - 1) + (diff < 0 ? -diff : 0)) / p;
+  }
+  if (avgLoss === 0) return 100;
+  return 100 - 100 / (1 + avgGain / avgLoss);
 }
-
-function calcNativeADX(highs, lows, closes, p = 14) {
-  const trs = [], pdm = [], mdm = [];
-  for (let i = 1; i < closes.length; i++) {
-    trs.push(Math.max(highs[i] - lows[i], Math.abs(highs[i] - closes[i - 1]), Math.abs(lows[i] - closes[i - 1])));
-    const up = highs[i] - highs[i - 1];
-    const dn = lows[i - 1] - lows[i];
-    pdm.push(up > dn && up > 0 ? up : 0);
-    mdm.push(dn > up && dn > 0 ? dn : 0);
+function calcWilderADX(highs, lows, closes, p = 14) {
+  const len = Math.min(highs.length, lows.length, closes.length);
+  if (len < p * 2 + 1) return 0;
+  const tr = [], plusDM = [], minusDM = [];
+  for (let i = 1; i < len; i++) {
+    const hDiff = highs[i] - highs[i - 1];
+    const lDiff = lows[i - 1] - lows[i];
+    plusDM.push(hDiff > lDiff && hDiff > 0 ? hDiff : 0);
+    minusDM.push(lDiff > hDiff && lDiff > 0 ? lDiff : 0);
+    tr.push(Math.max(highs[i] - lows[i], Math.abs(highs[i] - closes[i - 1]), Math.abs(lows[i] - closes[i - 1])));
   }
-  const dxArr = [];
-  for (let j = p; j <= trs.length; j++) {
-    const atr = trs.slice(j - p, j).reduce((a, b) => a + b, 0) / p;
-    const pdi = (pdm.slice(j - p, j).reduce((a, b) => a + b, 0) / p) / (atr || 1) * 100;
-    const mdi = (mdm.slice(j - p, j).reduce((a, b) => a + b, 0) / p) / (atr || 1) * 100;
-    dxArr.push(Math.abs(pdi - mdi) / ((pdi + mdi) || 1) * 100);
+  let smTR = tr.slice(0, p).reduce((a, b) => a + b, 0);
+  let smPlus = plusDM.slice(0, p).reduce((a, b) => a + b, 0);
+  let smMinus = minusDM.slice(0, p).reduce((a, b) => a + b, 0);
+  const dxList = [];
+  for (let i = p; i < tr.length; i++) {
+    smTR = smTR - smTR / p + tr[i];
+    smPlus = smPlus - smPlus / p + plusDM[i];
+    smMinus = smMinus - smMinus / p + minusDM[i];
+    const pdi = smTR > 0 ? (smPlus / smTR) * 100 : 0;
+    const mdi = smTR > 0 ? (smMinus / smTR) * 100 : 0;
+    const sum = pdi + mdi;
+    dxList.push(sum > 0 ? (Math.abs(pdi - mdi) / sum) * 100 : 0);
   }
-  const rec = dxArr.slice(-p);
-  return rec.reduce((a, b) => a + b, 0) / (rec.length || 1);
+  if (dxList.length < p) return 0;
+  let adx = dxList.slice(0, p).reduce((a, b) => a + b, 0) / p;
+  for (let i = p; i < dxList.length; i++) adx = (adx * (p - 1) + dxList[i]) / p;
+  return adx;
 }
-
 async function saveBotState(st) {
-  try {
-    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(st));
-  } catch (e) {}
+  try { await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(st)); } catch (e) {}
 }
-
+function alignOhlcv(q) {
+  const closes = [], highs = [], lows = [], vols = [];
+  const len = (q.close || []).length;
+  for (let i = 0; i < len; i++) {
+    const c = q.close[i], h = q.high[i], l = q.low[i];
+    if (typeof c === "number" && typeof h === "number" && typeof l === "number") {
+      closes.push(c); highs.push(h); lows.push(l);
+      vols.push(typeof q.volume?.[i] === "number" && q.volume[i] > 0 ? q.volume[i] : 1);
+    }
+  }
+  return { closes, highs, lows, vols };
+}
 function runNativeBotEngine(j5, j15, botRef, lastBgSigRef, sym) {
   try {
-    const r5 = j5.chart.result[0];
-    const r15 = j15.chart.result[0];
+    const r5 = j5.chart.result[0], r15 = j15.chart.result[0];
     const price = r5.meta.regularMarketPrice;
-    const q5 = r5.indicators.quote[0];
-    const q15 = r15.indicators.quote[0];
-
-    const closes5 = q5.close.filter((v) => v !== null);
-    const highs5 = q5.high.filter((v) => v !== null);
-    const lows5 = q5.low.filter((v) => v !== null);
-    const vols5 = q5.volume.map((v) => v || 1);
-    const closes15 = q15.close.filter((v) => v !== null);
-
-    if (closes5.length < 28 || closes15.length < 22) return false;
-
+    const { closes: closes5, highs: highs5, lows: lows5, vols: vols5 } = alignOhlcv(r5.indicators.quote[0]);
+    const { closes: closes15 } = alignOhlcv(r15.indicators.quote[0]);
+    if (typeof price !== "number" || closes5.length < 35 || closes15.length < 25) return false;
     const st = botRef.current;
-    const today = getTodayIST();
-    const { isWeekend, mins } = getISTTimeInfo();
-
-    // नवीन दिवस सुरू झाला असल्यास फक्त आजचे SL काउंट रिसेट करा
+    const { today, mins, isWeekend, timeStr } = getISTParts();
     if (st.lastDate !== today) {
       st.lastDate = today;
       st.dailySlHits = 0;
       st.cooldownUntil = 0;
       saveBotState(st);
     }
-
-    // १. सक्रिय पोझिशन ट्रॅक करा + 3:15 PM (915 mins) ऑटो स्क्वेअर-ऑफ
     if (st.activePos) {
       const pos = st.activePos;
       const spotMove = pos.side === "CE" ? (price - pos.entrySpot) : (pos.entrySpot - price);
-      pos.curOpt = Math.max(5, pos.buyOpt + spotMove * 0.52);
+      pos.curOpt = Math.max(5, +(pos.buyOpt + spotMove * 0.52).toFixed(1));
       const pts = pos.curOpt - pos.buyOpt;
-
       if (pts >= 7 && !pos.trailed) {
         pos.trailed = true;
-        pos.slOpt = pos.buyOpt + 1.5;
+        pos.slOpt = +(pos.buyOpt + 1.5).toFixed(1);
         pos.note = "🔒 +7 pts पूर्ण! SL ₹" + pos.slOpt.toFixed(1) + " वर लॉक";
         saveBotState(st);
       }
-
-      const isEodSquareOff = mins >= 915; // 3:15 PM
+      const isEodSquareOff = mins >= 915;
       if (isEodSquareOff || pos.curOpt >= pos.tpOpt || pos.curOpt <= pos.slOpt) {
         const exitOpt = isEodSquareOff ? pos.curOpt : (pos.curOpt >= pos.tpOpt ? pos.tpOpt : pos.slOpt);
         const isLoss = !isEodSquareOff && pos.curOpt < pos.tpOpt && !pos.trailed;
-        const reason = isEodSquareOff
-          ? "⏰ 3:15 PM Auto Square-Off"
-          : (pos.curOpt >= pos.tpOpt ? "🎯 Target Book (+12 pts Scalp)" : (pos.trailed ? "🔒 Trailing SL Book" : "🛑 Stop Loss Hit"));
+        const reason = isEodSquareOff ? "⏰ 3:15 PM Auto Square-Off" : (pos.curOpt >= pos.tpOpt ? "🎯 Target Book (+12 pts Scalp)" : (pos.trailed ? "🔒 Trailing SL Book" : "🛑 Stop Loss Hit"));
         const finalPts = +(exitOpt - pos.buyOpt).toFixed(1);
         const netPnl = Math.round(finalPts * pos.qty) - 55;
         st.balance += netPnl;
@@ -1186,55 +1218,32 @@ function runNativeBotEngine(j5, j15, botRef, lastBgSigRef, sym) {
           st.dailySlHits++;
           st.cooldownUntil = Date.now() + COOLDOWN_MS;
         }
-        st.trades.unshift({
-          time: new Date().toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata" }),
-          contract: pos.contract,
-          qty: pos.qty,
-          buy: pos.buyOpt.toFixed(1),
-          sell: exitOpt.toFixed(1),
-          pts: finalPts,
-          pnl: netPnl,
-          reason: isLoss ? reason + " (20m Cool-down)" : reason
-        });
+        st.trades.unshift({ time: timeStr, contract: pos.contract, qty: pos.qty, buy: pos.buyOpt.toFixed(1), sell: exitOpt.toFixed(1), pts: finalPts, pnl: netPnl, reason: isLoss ? reason + " (20m Cool-down)" : reason });
         st.activePos = null;
         saveBotState(st);
         Vibration.vibrate([0, 700, 150, 700, 150, 800, 150, 900]);
       }
       return true;
     }
-
-    // २. Time Guard: फक्त सोम-शुक्र 9:45 AM (585) ते 3:00 PM (900) दरम्यानच नवीन एन्ट्री
-    if (isWeekend || mins < 585 || mins >= 900) {
-      return true;
-    }
-
-    // ३. २० मिनिटांचा Cool-down किंवा दिवसाचे २ SL पूर्ण असल्यास ब्लॉक करा
-    if ((st.cooldownUntil && Date.now() < st.cooldownUntil) || st.dailySlHits >= 2) {
-      return true;
-    }
-
-    // ४. मजबूत मल्टी-लेयर एन्ट्री सिग्नल (15m Trend + VWAP + 5m EMA + ADX 22+ + RSI)
-    const e15_9 = calcNativeEMA(closes15, 9);
-    const e15_21 = calcNativeEMA(closes15, 21);
+    if (isWeekend || mins < 585 || mins >= 900) return true;
+    if ((st.cooldownUntil && Date.now() < st.cooldownUntil) || st.dailySlHits >= 2) return true;
+    const e15_9 = calcNativeEMA(closes15, 9), e15_21 = calcNativeEMA(closes15, 21);
     const bull15 = e15_9 > e15_21 && closes15[closes15.length - 1] > e15_21;
     const bear15 = e15_9 < e15_21 && closes15[closes15.length - 1] < e15_21;
-    const e9 = calcNativeEMA(closes5, 9);
-    const e21 = calcNativeEMA(closes5, 21);
-    const rsi = calcNativeRSI(closes5, 14);
-    const adx = calcNativeADX(highs5, lows5, closes5, 14);
-
+    const e9 = calcNativeEMA(closes5, 9), e21 = calcNativeEMA(closes5, 21);
+    const rsi = calcWilderRSI(closes5, 14);
+    const adx = calcWilderADX(highs5, lows5, closes5, 14);
     let pv = 0, tv = 0;
-    for (let i = 0; i < closes5.length; i++) {
-      const typ = ((highs5[i] || price) + (lows5[i] || price) + closes5[i]) / 3;
-      pv += typ * (vols5[i] || 1);
-      tv += (vols5[i] || 1);
+    const vwapSlice = Math.min(closes5.length, 75);
+    for (let i = closes5.length - vwapSlice; i < closes5.length; i++) {
+      const typ = (highs5[i] + lows5[i] + closes5[i]) / 3;
+      pv += typ * vols5[i];
+      tv += vols5[i];
     }
     const vwap = pv / (tv || 1);
-
     const isBull = bull15 && price > vwap && e9 > e21 && adx >= 22 && rsi >= 52 && rsi <= 68;
     const isBear = bear15 && price < vwap && e9 < e21 && adx >= 22 && rsi <= 48 && rsi >= 32;
     const sigKey = isBull ? "BG_LONG" : isBear ? "BG_SHORT" : "";
-
     if (sigKey && lastBgSigRef.current !== sigKey && st.enabled) {
       lastBgSigRef.current = sigKey;
       const step = sym === "^NSEBANK" || sym === "^BSESN" ? 100 : 50;
@@ -1244,20 +1253,8 @@ function runNativeBotEngine(j5, j15, botRef, lastBgSigRef, sym) {
       const atm = Math.round(price / step) * step;
       const side = isBull ? "CE" : "PE";
       const buyOpt = 132.0;
-
       if (st.balance >= buyOpt * qty) {
-        st.activePos = {
-          contract: (sym === "^NSEBANK" ? "BANKNIFTY " : sym === "^BSESN" ? "SENSEX " : "NIFTY 50 ") + atm + " " + side,
-          side,
-          entrySpot: price,
-          qty,
-          buyOpt,
-          curOpt: buyOpt,
-          slOpt: buyOpt - optSl,
-          tpOpt: buyOpt + optTp,
-          trailed: false,
-          note: "🔒 Auto-Buy (ADX " + adx.toFixed(1) + " • RSI " + rsi.toFixed(0) + ") — SL ₹" + (buyOpt - optSl).toFixed(1)
-        };
+        st.activePos = { contract: (sym === "^NSEBANK" ? "BANKNIFTY " : sym === "^BSESN" ? "SENSEX " : "NIFTY 50 ") + atm + " " + side, side, entrySpot: price, qty, buyOpt, curOpt: buyOpt, slOpt: buyOpt - optSl, tpOpt: buyOpt + optTp, trailed: false, note: "🔒 Auto-Buy (ADX " + adx.toFixed(1) + " • RSI " + rsi.toFixed(0) + ") — SL ₹" + (buyOpt - optSl).toFixed(1) };
         saveBotState(st);
         Vibration.vibrate([0, 700, 150, 700, 150, 800, 150, 900]);
       }
@@ -1269,81 +1266,50 @@ function runNativeBotEngine(j5, j15, botRef, lastBgSigRef, sym) {
     return false;
   }
 }
-
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 export default function App() {
   const webRef = useRef(null);
+  const isLoadedRef = useRef(false);
   const configRef = useRef({ sym: "^NSEI", tf: "5m", autoOn: true });
   const lastBgSigRef = useRef("");
-  const botRef = useRef({
-    enabled: true,
-    balance: 15000,
-    trades: [],
-    activePos: null,
-    dailySlHits: 0,
-    cooldownUntil: 0,
-    lastDate: getTodayIST()
-  });
-
+  const botRef = useRef({ enabled: true, balance: 15000, trades: [], activePos: null, dailySlHits: 0, cooldownUntil: 0, lastDate: getISTParts().today });
   const syncStateToWebView = () => {
     if (!webRef.current) return;
     const st = botRef.current;
-    const remMins = st.cooldownUntil && Date.now() < st.cooldownUntil
-      ? Math.ceil((st.cooldownUntil - Date.now()) / 60000)
-      : 0;
-    const { isWeekend, mins } = getISTTimeInfo();
+    const remMins = st.cooldownUntil && Date.now() < st.cooldownUntil ? Math.ceil((st.cooldownUntil - Date.now()) / 60000) : 0;
+    const { isWeekend, mins } = getISTParts();
     const isOutsideHours = isWeekend || mins < 585 || mins >= 900;
-
-    const js = `
-      demoBalance = ${st.balance};
-      demoTrades = ${JSON.stringify(st.trades)};
-      activeDemoPos = ${JSON.stringify(st.activePos)};
-      dailySlHits = ${st.dailySlHits};
-      updateBotUI();
-      if (${remMins} > 0 && !activeDemoPos && dailySlHits < 2) {
-        var pb = document.getElementById("activePosBody");
-        var mp = document.getElementById("miniPosText");
-        if (pb) pb.innerHTML = "<span class='yellow'><b>⏳ SL नंतर 20 मिनिटांचा Cool-down सुरू आहे (${remMins} मिनिटे बाकी). नवीन ट्रेड थांबवला आहे.</b></span>";
-        if (mp) mp.innerText = "⏳ Cool-down: ${remMins}m बाकी";
-      } else if (${isOutsideHours} && !activeDemoPos && dailySlHits < 2) {
-        var pb2 = document.getElementById("activePosBody");
-        var mp2 = document.getElementById("miniPosText");
-        if (pb2) pb2.innerHTML = "<span class='blue'><b>⏰ Time Guard सक्रिय (9:45 AM – 3:00 PM). या वेळेबाहेर नवीन ट्रेड घेतला जाणार नाही.</b></span>";
-        if (mp2) mp2.innerText = "⏰ Time Guard (9:45–3:00)";
-      }
-      true;
-    `;
+    const js = "try { demoBalance = " + st.balance + "; demoTrades = " + JSON.stringify(st.trades) + "; activeDemoPos = " + JSON.stringify(st.activePos) + "; dailySlHits = " + st.dailySlHits + "; if (typeof demoBotOn !== 'undefined') demoBotOn = " + st.enabled + "; if (typeof updateBotUI === 'function') updateBotUI(); if (" + remMins + " > 0 && !activeDemoPos && dailySlHits < 2) { var pb = document.getElementById('activePosBody'); var mp = document.getElementById('miniPosText'); if (pb) pb.innerHTML = '<span class=\'yellow\'><b>⏳ SL नंतर 20 मिनिटांचा Cool-down सुरू आहे (" + remMins + " मिनिटे बाकी). नवीन ट्रेड थांबवला आहे.</b></span>'; if (mp) mp.innerText = '⏳ Cool-down: " + remMins + "m बाकी'; } else if (" + isOutsideHours + " && !activeDemoPos && dailySlHits < 2) { var pb2 = document.getElementById('activePosBody'); var mp2 = document.getElementById('miniPosText'); if (pb2) pb2.innerHTML = '<span class=\'blue\'><b>⏰ Time Guard सक्रिय (9:45 AM – 3:00 PM IST). या वेळेबाहेर नवीन ट्रेड घेतला जाणार नाही.</b></span>'; if (mp2) mp2.innerText = '⏰ Time Guard (9:45–3:00)'; } } catch (err) {} true;";
     webRef.current.injectJavaScript(js);
   };
-
   const fetchIndianMarket = async (symOverride, tfOverride) => {
+    if (!isLoadedRef.current) return;
     const sym = symOverride || configRef.current.sym;
     const tf = tfOverride || configRef.current.tf;
     try {
       const headers = { "User-Agent": "Mozilla/5.0" };
       const [r5, r15] = await Promise.all([
-        fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=${tf}&range=5d&_t=${Date.now()}`, { headers }),
-        fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=15m&range=5d&_t=${Date.now()}`, { headers })
+        fetch("https://query1.finance.yahoo.com/v8/finance/chart/" + encodeURIComponent(sym) + "?interval=" + tf + "&range=5d&_t=" + Date.now(), { headers }),
+        fetch("https://query1.finance.yahoo.com/v8/finance/chart/" + encodeURIComponent(sym) + "?interval=15m&range=5d&_t=" + Date.now(), { headers })
       ]);
-      const j5 = await r5.json();
-      const j15 = await r15.json();
-
+      const j5 = await r5.json(), j15 = await r15.json();
       if (j5?.chart?.result && j15?.chart?.result) {
         runNativeBotEngine(j5, j15, botRef, lastBgSigRef, sym);
         syncStateToWebView();
         if (webRef.current) {
-          const js = `window.processMarketPayload(${JSON.stringify(j5)}, ${JSON.stringify(j15)}); true;`;
-          webRef.current.injectJavaScript(js);
+          webRef.current.injectJavaScript("if (typeof window.processMarketPayload === 'function') { window.processMarketPayload(" + JSON.stringify(j5) + ", " + JSON.stringify(j15) + "); } true;");
         }
       }
     } catch (e) {}
   };
-
   useEffect(() => {
-    AsyncStorage.getItem(STORAGE_KEY).then((raw) => {
-      if (raw) {
-        try {
+    let mounted = true;
+    const startForegroundEngine = async () => {
+      try {
+        const raw = await AsyncStorage.getItem(STORAGE_KEY);
+        if (raw && mounted) {
           const saved = JSON.parse(raw);
-          const today = getTodayIST();
+          const { today } = getISTParts();
           botRef.current = {
             ...botRef.current,
             ...saved,
@@ -1351,14 +1317,33 @@ export default function App() {
             cooldownUntil: saved.lastDate === today ? (saved.cooldownUntil || 0) : 0,
             lastDate: today
           };
-          syncStateToWebView();
-        } catch (e) {}
-      }
-    });
-
-    const initTimer = setTimeout(() => fetchIndianMarket(), 900);
-    const bgInterval = setInterval(() => {
-      if (configRef.current.autoOn) fetchIndianMarket();
+        }
+      } catch (e) {}
+      isLoadedRef.current = true;
+      syncStateToWebView();
+      await fetchIndianMarket();
+      const bgTask = async () => {
+        while (BackgroundService.isRunning() && mounted) {
+          if (configRef.current.autoOn) await fetchIndianMarket();
+          await sleep(5000);
+        }
+      };
+      try {
+        if (Platform.OS === "android" && !BackgroundService.isRunning()) {
+          await BackgroundService.start(bgTask, {
+            taskName: "YashAnalyzerBot",
+            taskTitle: "YASH ANALYZER Pro • Background Bot चालू",
+            taskDesc: "9:45–3:00 Time Guard • ADX 22+ & RSI Live Scan",
+            taskIcon: { name: "ic_launcher", type: "mipmap" },
+            color: "#0284c7",
+            parameters: { delay: 5000 }
+          });
+        }
+      } catch (e) {}
+    };
+    startForegroundEngine();
+    const fallbackInterval = setInterval(() => {
+      if (!BackgroundService.isRunning() && configRef.current.autoOn) fetchIndianMarket();
     }, 5000);
     const sub = AppState.addEventListener("change", (nextState) => {
       if (nextState === "active") {
@@ -1367,12 +1352,11 @@ export default function App() {
       }
     });
     return () => {
-      clearTimeout(initTimer);
-      clearInterval(bgInterval);
+      mounted = false;
+      clearInterval(fallbackInterval);
       sub.remove();
     };
   }, []);
-
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor="#070c16" />
@@ -1384,7 +1368,8 @@ export default function App() {
         originWhitelist={["*"]}
         source={{ html: HTML_CONTENT }}
         style={styles.webview}
-        onMessage={(event) => {
+        onLoadEnd={() => syncStateToWebView()}
+        onMessage={async (event) => {
           try {
             const data = JSON.parse(event.nativeEvent.data);
             if (data.type === "VIBRATE") {
@@ -1395,6 +1380,28 @@ export default function App() {
               configRef.current = { sym: data.sym, tf: data.tf, autoOn: data.autoOn };
               return;
             }
+            if (data.type === "TOGGLE_BOT") {
+              botRef.current.enabled = !!data.enabled;
+              await saveBotState(botRef.current);
+              syncStateToWebView();
+              return;
+            }
+            if (data.type === "RESET_BOT") {
+              botRef.current = { enabled: true, balance: 15000, trades: [], activePos: null, dailySlHits: 0, cooldownUntil: 0, lastDate: getISTParts().today };
+              lastBgSigRef.current = "";
+              await AsyncStorage.removeItem(STORAGE_KEY);
+              await saveBotState(botRef.current);
+              syncStateToWebView();
+              return;
+            }
+            if (data.type === "TEST_TRADE") {
+              const { timeStr } = getISTParts();
+              botRef.current.balance += 845;
+              botRef.current.trades.unshift({ time: timeStr + " (TEST)", contract: "NIFTY 50 DEMO CE", qty: 75, buy: "132.0", sell: "144.0", pts: 12.0, pnl: 845, reason: "⚡ Test Scalp (+12 pts)" });
+              await saveBotState(botRef.current);
+              syncStateToWebView();
+              return;
+            }
             fetchIndianMarket(data.sym, data.tf);
           } catch (e) {}
         }}
@@ -1402,7 +1409,6 @@ export default function App() {
     </SafeAreaView>
   );
 }
-
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#070c16" },
   webview: { flex: 1, backgroundColor: "#070c16" },
