@@ -945,7 +945,7 @@ window.processMarketPayload = function(j5, j15) {
 
     var atm = Math.round(price / cfg.step) * cfg.step;
     document.getElementById('m15Trend').innerHTML = bull15 ? '<span class="green">तेजी ▲</span>' : (bear15 ? '<span class="red">मंदी ▼</span>' : '<span class="yellow">साईडवेज</span>');
-    document.getElementById('adxVal').innerHTML = adx >= 22 ? '<span class="green">' + adx.toFixed(1) + ' (वेगवान)</span>' : '<span class="yellow">' + adx.toFixed(1) + ' (मंद)</span>';
+    document.getElementById('adxVal').innerHTML = adx >= 18 ? '<span class="green">' + adx.toFixed(1) + ' (वेगवान)</span>' : '<span class="yellow">' + adx.toFixed(1) + ' (मंद)</span>';
     document.getElementById('vwapVal').innerHTML = price >= vwap ? '<span class="green">₹' + vwap.toFixed(0) + ' ▲</span>' : '<span class="red">₹' + vwap.toFixed(0) + ' ▼</span>';
     document.getElementById('stVal').innerHTML = stBull ? '<span class="green">BUY ₹' + stVal.toFixed(0) + '</span>' : '<span class="red">SELL ₹' + stVal.toFixed(0) + '</span>';
     document.getElementById('emaVal').innerText = ema9.toFixed(0) + '/' + ema21.toFixed(0);
@@ -981,7 +981,7 @@ window.processMarketPayload = function(j5, j15) {
       document.getElementById('lvlT1').innerText = '₹' + t1Bull.toFixed(0);
       document.getElementById('lvlT2').innerText = '₹' + t2Bull.toFixed(0);
       planText = 'सकाळी ९:४५ वाजेपर्यंत कोणताही ट्रेड घेऊ नका.';
-    } else if (bull15 && stBull && price > vwap && ema9 > ema21 && adx >= 22 && rsi >= 50 && rsi <= 68 && patBias !== 'BEAR' && fpDelta >= 0) {
+    } else if (bull15 && stBull && price > vwap && ema9 > ema21 && adx >= 18 && rsi >= 50 && rsi <= 68 && patBias !== 'BEAR' && fpDelta >= 0) {
       var sigKeyL = 'LONG_' + atm;
       if (lastAlertSig !== sigKeyL) {
         lastAlertSig = sigKeyL;
@@ -999,7 +999,7 @@ window.processMarketPayload = function(j5, j15) {
       document.getElementById('lvlT2').innerText = '₹' + t2Bull.toFixed(0);
       planText = '<b>' + atm + ' CE खरेदी करा (1 Lot).</b> टार्गेट १: <b>₹' + t1Bull.toFixed(0) + '</b>, टार्गेट २: <b>₹' + t2Bull.toFixed(0) + '</b>, SL: <b>₹' + (price - cfg.spotSl).toFixed(0) + '</b>.';
       addDiaryLog(cfg.name + ' ' + atm + ' CE', price, t1Bull, price - cfg.spotSl);
-    } else if (bear15 && !stBull && price < vwap && ema9 < ema21 && adx >= 22 && rsi <= 50 && rsi >= 32 && patBias !== 'BULL' && fpDelta <= 0) {
+    } else if (bear15 && !stBull && price < vwap && ema9 < ema21 && adx >= 18 && rsi <= 50 && rsi >= 32 && patBias !== 'BULL' && fpDelta <= 0) {
       var sigKeyS = 'SHORT_' + atm;
       if (lastAlertSig !== sigKeyS) {
         lastAlertSig = sigKeyS;
@@ -1023,7 +1023,7 @@ window.processMarketPayload = function(j5, j15) {
       sigHeader.innerText = isWeekend ? '📅 शनिवार/रविवार मार्केट बंद (सोमवारी ९:१५ ला लाईव्ह)' : '🚫 13-Layer Gatekeeper: खोटा सिग्नल ब्लॉक केला';
       sigMain.innerText = 'प्रतीक्षा करा (WAIT)';
       sigMain.className = 'yellow';
-      sigSub.innerText = 'ADX (22+), VWAP आणि Footprint एका दिशेने येण्याची वाट पहा.';
+      sigSub.innerText = 'ADX (18+), VWAP आणि Footprint एका दिशेने येण्याची वाट पहा.';
       document.getElementById('lvlEntry').innerText = '₹' + price.toFixed(0);
       document.getElementById('lvlSL').innerText = '₹' + (price - cfg.spotSl).toFixed(0);
       document.getElementById('lvlT1').innerText = '₹' + t1Bull.toFixed(0);
@@ -1230,8 +1230,8 @@ function runNativeBotEngine(j5, j15, botRef, lastBgSigRef, sym) {
       tv += vols5[i];
     }
     const vwap = pv / (tv || 1);
-    const isBull = bull15 && price > vwap && e9 > e21 && adx >= 22 && rsi >= 52 && rsi <= 68;
-    const isBear = bear15 && price < vwap && e9 < e21 && adx >= 22 && rsi <= 48 && rsi >= 32;
+    const isBull = bull15 && price > vwap && e9 > e21 && adx >= 18 && rsi >= 52 && rsi <= 68;
+    const isBear = bear15 && price < vwap && e9 < e21 && adx >= 18 && rsi <= 48 && rsi >= 32;
     const sigKey = isBull ? "BG_LONG" : isBear ? "BG_SHORT" : "";
     if (sigKey && lastBgSigRef.current !== sigKey && st.enabled) {
       lastBgSigRef.current = sigKey;
