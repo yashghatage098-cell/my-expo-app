@@ -450,7 +450,7 @@ function updateDemoPositionWithSpot(spotPrice) {
   }
 
   if (activeDemoPos.curOpt >= activeDemoPos.tpOpt) {
-    closeDemoPosition(activeDemoPos.tpOpt, '🎯 Target Book (+12 pts Scalp)');
+    closeDemoPosition(activeDemoPos.tpOpt, '🎯 Target Book (+24 pts 1:2)');
   } else if (activeDemoPos.curOpt <= activeDemoPos.slOpt) {
     closeDemoPosition(activeDemoPos.slOpt, activeDemoPos.trailed ? '🔒 Trailing SL Book' : '🛑 Stop Loss Hit');
   } else {
@@ -1192,22 +1192,22 @@ function runNativeBotEngine(j5, j15, botRef, lastBgSigRef, sym) {
       if (pts >= 7 && !pos.trailed) {
         pos.trailed = true;
         pos.slOpt = +(pos.buyOpt + 1.5).toFixed(1);
-        pos.note = "🔒 +7 pts पूर्ण! SL ₹" + pos.slOpt.toFixed(1) + " वर लॉक";
+        pos.note = "🔒 +12 pts पूर्ण! SL ₹" + pos.slOpt.toFixed(1) + " वर लॉक";
         saveBotState(st);
       }
       const isEodSquareOff = mins >= 915;
       if (isEodSquareOff || pos.curOpt >= pos.tpOpt || pos.curOpt <= pos.slOpt) {
         const exitOpt = isEodSquareOff ? pos.curOpt : (pos.curOpt >= pos.tpOpt ? pos.tpOpt : pos.slOpt);
         const isLoss = !isEodSquareOff && pos.curOpt < pos.tpOpt && !pos.trailed;
-        const reason = isEodSquareOff ? "⏰ 3:15 PM Auto Square-Off" : (pos.curOpt >= pos.tpOpt ? "🎯 Target Book (+12 pts Scalp)" : (pos.trailed ? "🔒 Trailing SL Book" : "🛑 Stop Loss Hit"));
+        const reason = isEodSquareOff ? "⏰ 3:15 PM Auto Square-Off" : (pos.curOpt >= pos.tpOpt ? "🎯 Target Book (+24 pts 1:2)" : (pos.trailed ? "🔒 Trailing SL Book" : "🛑 Stop Loss Hit"));
         const finalPts = +(exitOpt - pos.buyOpt).toFixed(1);
         const netPnl = Math.round(finalPts * pos.qty) - 55;
         st.balance += netPnl;
         if (netPnl < 0 && !isEodSquareOff) {
           st.dailySlHits++;
-          st.cooldownUntil = Date.now() + COOLDOWN_MS;
+          st.cooldownUntil = 0;
         }
-        st.trades.unshift({ time: timeStr, contract: pos.contract, qty: pos.qty, buy: pos.buyOpt.toFixed(1), sell: exitOpt.toFixed(1), pts: finalPts, pnl: netPnl, reason: isLoss ? reason + " (20m Cool-down)" : reason });
+        st.trades.unshift({ time: timeStr, contract: pos.contract, qty: pos.qty, buy: pos.buyOpt.toFixed(1), sell: exitOpt.toFixed(1), pts: finalPts, pnl: netPnl, reason: isLoss ? reason : reason });
         st.activePos = null;
         saveBotState(st);
         Vibration.vibrate([0, 700, 150, 700, 150, 800, 150, 900]);
@@ -1237,8 +1237,8 @@ function runNativeBotEngine(j5, j15, botRef, lastBgSigRef, sym) {
       lastBgSigRef.current = sigKey;
       const step = sym === "^NSEBANK" || sym === "^BSESN" ? 100 : 50;
       const qty = sym === "^NSEBANK" ? 30 : (sym === "^BSESN" ? 20 : 75);
-      const optSl = sym === "^NSEBANK" ? 22 : (sym === "^BSESN" ? 26 : 10);
-      const optTp = sym === "^NSEBANK" ? 28 : (sym === "^BSESN" ? 34 : 12);
+      const optSl = sym === "^NSEBANK" ? 22 : (sym === "^BSESN" ? 26 : 12);
+      const optTp = sym === "^NSEBANK" ? 44 : (sym === "^BSESN" ? 52 : 24);
       const atm = Math.round(price / step) * step;
       const side = isBull ? "CE" : "PE";
       const buyOpt = 132.0;
