@@ -1245,7 +1245,7 @@ function runNativeBotEngine(j5, j15, botRef, lastBgSigRef, sym) {
       const step = sym === "^NSEBANK" || sym === "^BSESN" ? 100 : 50;
       const qty = sym === "^NSEBANK" ? 30 : (sym === "^BSESN" ? 20 : 75);
       const optSl = sym === "^NSEBANK" ? 22 : (sym === "^BSESN" ? 26 : 12);
-      const optTp = sym === "^NSEBANK" ? 44 : (sym === "^BSESN" ? 52 : 24);
+      const optTp = sym === "^NSEBANK" ? 30 : (sym === "^BSESN" ? 35 : 15);
       const atm = Math.round(price / step) * step;
       const side = isBull ? "CE" : "PE";
       const buyOpt = 132.0;
