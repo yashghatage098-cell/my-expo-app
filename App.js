@@ -419,7 +419,7 @@ function toggleBotPower() {
 
 function openDemoPosition(contract, side, spotPrice, qty, optSl, optTp) {
   if (!botEnabled || activeDemoPos || dailySlHits >= 2) return;
-  var buyOpt = 132.0;
+  var buyOpt = Number((Math.max(85, Math.min(220, (price * 0.0056)))).toFixed(1));
   if (demoBalance < buyOpt * qty) return;
   activeDemoPos = {
     contract: contract,
@@ -1241,7 +1241,7 @@ function runNativeBotEngine(j5, j15, botRef, lastBgSigRef, sym) {
       const optTp = sym === "^NSEBANK" ? 30 : (sym === "^BSESN" ? 35 : 15);
       const atm = Math.round(price / step) * step;
       const side = isBull ? "CE" : "PE";
-      const buyOpt = 132.0;
+      const buyOpt = Number((Math.max(85, Math.min(220, (price * 0.0056)))).toFixed(1));
       if (st.balance >= buyOpt * qty) {
         st.activePos = { contract: (sym === "^NSEBANK" ? "BANKNIFTY " : sym === "^BSESN" ? "SENSEX " : "NIFTY 50 ") + atm + " " + side, side, entrySpot: price, qty, buyOpt, curOpt: buyOpt, slOpt: buyOpt - optSl, tpOpt: buyOpt + optTp, trailed: false, note: "🔒 Auto-Buy (ADX " + adx.toFixed(1) + " • RSI " + rsi.toFixed(0) + ") — SL ₹" + (buyOpt - optSl).toFixed(1) };
         saveBotState(st);
@@ -1309,7 +1309,9 @@ export default function App() {
         }
       } catch (e) {}
       isLoadedRef.current = true;
-      syncStateToWebView();
+  syncStateToWebView();
+  setTimeout(() => syncStateToWebView(), 1500);
+  setTimeout(() => syncStateToWebView(), 3000);
       await fetchIndianMarket();
       const bgTask = async () => {
         while (BackgroundService.isRunning() && mounted) {
