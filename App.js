@@ -1,12 +1,7 @@
-function getSimpleSignal(adx, delta) {
-  if (adx === undefined || adx === null) return { signal: "WAIT", side: null };
+;
   if (adx >= 22 && delta > 0) return { signal: "BUY CE", side: "CE" };
   if (adx >= 22 && delta < 0) return { signal: "BUY PE", side: "PE" };
-  return { signal: "WAIT", side: null };
 };
-  if (price > vwap && ema9 > ema21 && delta > 0) return { signal: "BUY CE", side: "CE" };
-  if (price < vwap && ema9 < ema21 && delta < 0) return { signal: "BUY PE", side: "PE" };
-  return { signal: "WAIT", side: null };
 }
 
 import React, { useRef, useEffect } from "react";
