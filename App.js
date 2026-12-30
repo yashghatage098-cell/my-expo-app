@@ -419,7 +419,7 @@ function toggleBotPower() {
 
 function openDemoPosition(contract, side, spotPrice, qty, optSl, optTp) {
   if (!botEnabled || activeDemoPos || dailySlHits >= 2) return;
-  var buyOpt = Number((Math.max(85, Math.min(220, (price * 0.0056)))).toFixed(1));
+  var buyOpt = Number((Math.max(85, Math.min(185, (price * 0.0056)))).toFixed(1));
   if (demoBalance < buyOpt * qty) return;
   activeDemoPos = {
     contract: contract,
@@ -1234,15 +1234,15 @@ function runNativeBotEngine(j5, j15, botRef, lastBgSigRef, sym) {
     const isBear = bear15 && price < vwap && e9 < e21 && adx >= 22 && rsi <= 48 && rsi >= 32;
     const sigKey = isBull ? "BG_LONG" : isBear ? "BG_SHORT" : "";
     if (sigKey && lastBgSigRef.current !== sigKey && st.enabled) {
-      lastBgSigRef.current = sigKey;
       const step = sym === "^NSEBANK" || sym === "^BSESN" ? 100 : 50;
       const qty = sym === "^NSEBANK" ? 30 : (sym === "^BSESN" ? 20 : 75);
       const optSl = sym === "^NSEBANK" ? 22 : (sym === "^BSESN" ? 26 : 12);
       const optTp = sym === "^NSEBANK" ? 30 : (sym === "^BSESN" ? 35 : 15);
       const atm = Math.round(price / step) * step;
       const side = isBull ? "CE" : "PE";
-      const buyOpt = Number((Math.max(85, Math.min(220, (price * 0.0056)))).toFixed(1));
+      const buyOpt = Number((Math.max(85, Math.min(185, (price * 0.0056)))).toFixed(1));
       if (st.balance >= buyOpt * qty) {
+        lastBgSigRef.current = sigKey;
         st.activePos = { contract: (sym === "^NSEBANK" ? "BANKNIFTY " : sym === "^BSESN" ? "SENSEX " : "NIFTY 50 ") + atm + " " + side, side, entrySpot: price, qty, buyOpt, curOpt: buyOpt, slOpt: buyOpt - optSl, tpOpt: buyOpt + optTp, trailed: false, note: "🔒 Auto-Buy (ADX " + adx.toFixed(1) + " • RSI " + rsi.toFixed(0) + ") — SL ₹" + (buyOpt - optSl).toFixed(1) };
         saveBotState(st);
         Vibration.vibrate([0, 700, 150, 700, 150, 800, 150, 900]);
