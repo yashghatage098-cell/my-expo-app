@@ -1,9 +1,3 @@
-;
-  if (adx >= 22 && delta > 0) return { signal: "BUY CE", side: "CE" };
-  if (adx >= 22 && delta < 0) return { signal: "BUY PE", side: "PE" };
-};
-}
-
 import React, { useRef, useEffect } from "react";
 import { SafeAreaView, StatusBar, StyleSheet, Vibration, AppState, Platform } from "react-native";
 import { WebView } from "react-native-webview";
