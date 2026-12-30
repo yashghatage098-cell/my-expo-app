@@ -992,7 +992,7 @@ window.processMarketPayload = function(j5, j15) {
       document.getElementById('lvlT1').innerText = '₹' + t1Bull.toFixed(0);
       document.getElementById('lvlT2').innerText = '₹' + t2Bull.toFixed(0);
       planText = 'सकाळी ९:४५ वाजेपर्यंत कोणताही ट्रेड घेऊ नका.';
-    } else if (bull15 && stBull && price > vwap && ema9 > ema21 && adx >= 22 && rsi >= 50 && rsi <= 68 && patBias !== 'BEAR' && fpDelta >= 0) {
+    } else if (adx >= 22 && fpDelta > 0) {
       var sigKeyL = 'LONG_' + atm;
       if (lastAlertSig !== sigKeyL) {
         lastAlertSig = sigKeyL;
@@ -1010,7 +1010,7 @@ window.processMarketPayload = function(j5, j15) {
       document.getElementById('lvlT2').innerText = '₹' + t2Bull.toFixed(0);
       planText = '<b>' + atm + ' CE खरेदी करा (1 Lot).</b> टार्गेट १: <b>₹' + t1Bull.toFixed(0) + '</b>, टार्गेट २: <b>₹' + t2Bull.toFixed(0) + '</b>, SL: <b>₹' + (price - cfg.spotSl).toFixed(0) + '</b>.';
       addDiaryLog(cfg.name + ' ' + atm + ' CE', price, t1Bull, price - cfg.spotSl);
-    } else if (bear15 && !stBull && price < vwap && ema9 < ema21 && adx >= 22 && rsi <= 50 && rsi >= 32 && patBias !== 'BULL' && fpDelta <= 0) {
+    } else if (adx >= 22 && fpDelta < 0) {
       var sigKeyS = 'SHORT_' + atm;
       if (lastAlertSig !== sigKeyS) {
         lastAlertSig = sigKeyS;
