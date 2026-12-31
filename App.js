@@ -1230,8 +1230,9 @@ function runNativeBotEngine(j5, j15, botRef, lastBgSigRef, sym) {
       tv += vols5[i];
     }
     const vwap = pv / (tv || 1);
-    const isBull = bull15 && price > vwap && e9 > e21 && adx >= 22 && rsi >= 50;
-    const isBear = bear15 && price < vwap && e9 < e21 && adx >= 22 && rsi <= 50;
+    const lastBarDir = closes5[closes5.length - 1] > closes5[closes5.length - 2];
+        const isBull = adx >= 22 && lastBarDir;
+    const isBear = adx >= 22 && !lastBarDir;
     const sigKey = isBull ? "BG_LONG" : isBear ? "BG_SHORT" : "";
     if (sigKey && lastBgSigRef.current !== sigKey && st.enabled) {
       const step = sym === "^NSEBANK" || sym === "^BSESN" ? 100 : 50;
