@@ -543,6 +543,25 @@ function triggerAlert(isManualTest) {
   }
   if (window.ReactNativeWebView) {
     window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'VIBRATE' }));
+      if (!isManualTest) {
+        try {
+          var sigEl = document.getElementById("sigMain");
+          var sigTxt = (sigEl ? sigEl.innerText : "") || (document.body.innerText || "");
+          var isCe = sigTxt.indexOf("CE खरेदी") !== -1 || sigTxt.indexOf("संस्थात्मक तेजी") !== -1;
+          var isPe = sigTxt.indexOf("PE खरेदी") !== -1 || sigTxt.indexOf("संस्थात्मक मंदी") !== -1;
+          if (isCe || isPe) {
+            window.ReactNativeWebView.postMessage(JSON.stringify({
+              type: "AUTO_BUY",
+              contract: isCe ? "NIFTY 50 ATM CE" : "NIFTY 50 ATM PE",
+              side: isCe ? "CE" : "PE",
+              qty: 75,
+              buyOpt: 132.0,
+              optSl: 12,
+              optTp: 24
+            }));
+          }
+        } catch (e) {}
+      }
   }
   if (isManualTest) {
     var sMain = document.getElementById('sigMain');
