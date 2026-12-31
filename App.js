@@ -1340,12 +1340,21 @@ export default function App() {
         }
       };
       try {
-        // BackgroundService temporarily disabled for crash test
+        if (!BackgroundService.isRunning()) {
+          await BackgroundService.start(bgTask, {
+            taskName: "YashAnalyzerBot",
+            taskTitle: "YASH Analyzer Bot ON",
+            taskDesc: "Live NIFTY scan & Auto-Buy active",
+            taskIcon: { name: "ic_launcher", type: "mipmap" },
+            color: "#00e676",
+            parameters: { delay: 5000 }
+          });
+        }
       } catch (e) {}
     };
     startForegroundEngine();
     const fallbackInterval = setInterval(() => {
-      if (true && configRef.current.autoOn) fetchIndianMarket();
+      if (!BackgroundService.isRunning() && configRef.current.autoOn) fetchIndianMarket();
     }, 5000);
     const sub = AppState.addEventListener("change", (nextState) => {
       if (nextState === "active") {
