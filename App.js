@@ -1354,7 +1354,32 @@ export default function App() {
         onMessage={async (event) => {
           try {
             const data = JSON.parse(event.nativeEvent.data);
-            if (data.type === "VIBRATE") {
+            if (data.type === "AUTO_BUY" && botRef.current.enabled && !botRef.current.activePos) {
+        const st = botRef.current;
+        const qty = data.qty || 75;
+        const buyOpt = Number(data.buyOpt || 132.0);
+        if (st.balance >= buyOpt * qty) {
+          const optSl = data.optSl || 12;
+          const optTp = data.optTp || 18;
+          st.activePos = {
+            contract: data.contract || "NIFTY 50 ATM",
+            side: data.side || "PE",
+            entrySpot: data.entrySpot || 0,
+            qty: qty,
+            buyOpt: buyOpt,
+            curOpt: buyOpt,
+            slOpt: Number((buyOpt - optSl).toFixed(1)),
+            tpOpt: Number((buyOpt + optTp).toFixed(1)),
+            trailed: false,
+            note: "ऑटो-बाय (Market AI सिग्नल) - SL ₹" + (buyOpt - optSl).toFixed(1)
+          };
+          await saveBotState(st);
+          syncStateToWebView();
+          Vibration.vibrate([0, 700, 150, 700, 150, 800, 150, 900]);
+        }
+        return;
+      }
+      if (data.type === "VIBRATE") {
               Vibration.vibrate([0, 700, 150, 700, 150, 800, 150, 900]);
               return;
             }
